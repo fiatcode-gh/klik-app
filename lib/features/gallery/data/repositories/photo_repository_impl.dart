@@ -1,0 +1,59 @@
+import 'dart:io';
+import 'package:dartz/dartz.dart';
+import 'package:share_plus/share_plus.dart';
+import 'package:flutter/services.dart';
+import 'package:klik/core/errors/failures.dart';
+import 'package:klik/features/gallery/domain/entities/photo_metadata.dart';
+import 'package:klik/features/gallery/domain/repositories/photo_repository.dart';
+import 'package:klik/features/gallery/data/datasources/gallery_local_data_source.dart';
+
+class PhotoRepositoryImpl implements PhotoRepository {
+  final GalleryLocalDataSource localDataSource;
+
+  PhotoRepositoryImpl({required this.localDataSource});
+
+  @override
+  Future<Either<Failure, PhotoMetadata>> getMetadata(String photoPath) async {
+    return localDataSource.getMetadata(photoPath);
+  }
+
+  @override
+  Future<Either<Failure, void>> sharePhoto(String photoPath) async {
+    try {
+      final file = File(photoPath);
+      if (!await file.exists()) {
+        return const Left(StorageFailure(message: 'Photo not found'));
+      }
+
+      await Share.shareXFiles([XFile(photoPath)], subject: 'Shared from Klik');
+
+      return const Right(null);
+    } on PlatformException catch (e) {
+      return Left(
+        StorageFailure(message: e.message ?? 'Failed to share photo'),
+      );
+    } catch (e) {
+      return Left(StorageFailure(message: e.toString()));
+    }
+  }
+
+  @override
+  Future<Either<Failure, void>> copyToClipboard(String photoPath) async {
+    try {
+      final file = File(photoPath);
+      if (!await file.exists()) {
+        return const Left(StorageFailure(message: 'Photo not found'));
+      }
+
+      await Clipboard.setData(ClipboardData(text: photoPath));
+
+      return const Right(null);
+    } on PlatformException catch (e) {
+      return Left(
+        StorageFailure(message: e.message ?? 'Failed to copy to clipboard'),
+      );
+    } catch (e) {
+      return Left(StorageFailure(message: e.toString()));
+    }
+  }
+}
