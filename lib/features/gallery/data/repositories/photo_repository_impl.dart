@@ -25,13 +25,16 @@ class PhotoRepositoryImpl implements PhotoRepository {
         return const Left(StorageFailure(message: 'Photo not found'));
       }
 
-      await Share.shareXFiles([XFile(photoPath)], subject: 'Shared from Klik');
-
-      return const Right(null);
-    } on PlatformException catch (e) {
-      return Left(
-        StorageFailure(message: e.message ?? 'Failed to share photo'),
+      final result = await SharePlus.instance.share(
+        ShareParams(files: [XFile(photoPath)], subject: 'Shared from Klik'),
       );
+
+      if (result.status == ShareResultStatus.success ||
+          result.status == ShareResultStatus.dismissed) {
+        return const Right(null);
+      }
+
+      return const Left(StorageFailure(message: 'Failed to share photo'));
     } catch (e) {
       return Left(StorageFailure(message: e.toString()));
     }

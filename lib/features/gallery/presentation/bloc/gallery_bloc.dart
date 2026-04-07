@@ -1,5 +1,4 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:klik/features/gallery/domain/entities/photo.dart';
 import 'package:klik/features/gallery/domain/usecases/get_photos.dart';
 import 'package:klik/features/gallery/domain/usecases/delete_photos.dart';
 import 'package:klik/features/gallery/presentation/bloc/gallery_event.dart';
