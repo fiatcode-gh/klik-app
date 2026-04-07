@@ -1,5 +1,3 @@
-import 'package:equatable/equatable.dart';
-
 enum FlashMode {
   off,
   on,
