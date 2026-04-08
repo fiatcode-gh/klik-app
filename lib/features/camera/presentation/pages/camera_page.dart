@@ -1,6 +1,7 @@
 import 'package:camera/camera.dart' hide FlashMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:klik/core/di/injection_container.dart';
 import 'package:klik/core/theme/app_colors.dart';
 import 'package:klik/features/camera/domain/entities/flash_mode.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_bloc.dart';
@@ -9,27 +10,37 @@ import 'package:klik/features/camera/presentation/bloc/camera_state.dart';
 import 'package:klik/features/camera/presentation/widgets/camera_preview_widget.dart';
 import 'package:klik/features/camera/presentation/widgets/capture_button.dart';
 import 'package:klik/features/camera/presentation/widgets/flash_toggle_button.dart';
+import 'package:klik/features/camera/presentation/widgets/gallery_thumbnail_button.dart';
+import 'package:klik/features/gallery/presentation/bloc/gallery_bloc.dart';
+import 'package:klik/features/gallery/presentation/bloc/gallery_event.dart';
+import 'package:klik/features/gallery/presentation/pages/gallery_page.dart';
 
 class CameraPage extends StatefulWidget {
   final CameraBloc cameraBloc;
 
-  const CameraPage({
-    super.key,
-    required this.cameraBloc,
-  });
+  const CameraPage({super.key, required this.cameraBloc});
 
   @override
-  State<CameraPage> createState() => _CameraPageState(
-    cameraBloc: cameraBloc,
-  );
+  State<CameraPage> createState() => _CameraPageState(cameraBloc: cameraBloc);
 }
 
 class _CameraPageState extends State<CameraPage> {
   late final CameraBloc _cameraBloc;
 
-  _CameraPageState({
-    required CameraBloc cameraBloc,
-  }) : _cameraBloc = cameraBloc;
+  _CameraPageState({required CameraBloc cameraBloc}) : _cameraBloc = cameraBloc;
+
+  void _openGallery() {
+    final galleryBloc = sl<GalleryBloc>();
+    galleryBloc.add(const LoadPhotos());
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => BlocProvider.value(
+          value: galleryBloc,
+          child: GalleryPage(galleryBloc: galleryBloc),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -81,16 +92,7 @@ class _CameraPageState extends State<CameraPage> {
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         TextButton(
-                          onPressed: () {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                content: Text(
-                                  'Switch to Gallery tab to view photos',
-                                ),
-                                duration: Duration(seconds: 2),
-                              ),
-                            );
-                          },
+                          onPressed: _openGallery,
                           child: const Text('Go to Gallery'),
                         ),
                         const SizedBox(width: 16),
@@ -115,6 +117,9 @@ class _CameraPageState extends State<CameraPage> {
                   ? state.flashMode
                   : (state as CameraCapturing).flashMode;
               final isCapturing = state is CameraCapturing;
+              final lastPhotoPath = state is CameraReady
+                  ? state.lastPhotoPath
+                  : null;
 
               if (controller == null || !controller.value.isInitialized) {
                 return const Center(child: CircularProgressIndicator());
@@ -125,6 +130,7 @@ class _CameraPageState extends State<CameraPage> {
                 controller,
                 flashMode,
                 isCapturing,
+                lastPhotoPath,
               );
             }
 
@@ -140,6 +146,7 @@ class _CameraPageState extends State<CameraPage> {
     CameraController controller,
     FlashMode flashMode,
     bool isCapturing,
+    String? lastPhotoPath,
   ) {
     return SafeArea(
       child: Column(
@@ -157,12 +164,14 @@ class _CameraPageState extends State<CameraPage> {
                       ? () {}
                       : () => _cameraBloc.add(const ToggleFlashEvent()),
                 ),
-                const SizedBox(width: 32),
                 CaptureButton(
                   onTap: () => _cameraBloc.add(const CapturePhotoEvent()),
                   isCapturing: isCapturing,
                 ),
-                const SizedBox(width: 56),
+                GalleryThumbnailButton(
+                  lastPhotoPath: lastPhotoPath,
+                  onTap: _openGallery,
+                ),
               ],
             ),
           ),
