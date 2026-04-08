@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:dartz/dartz.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/services.dart';
+import 'package:klik/core/constants/app_constants.dart';
 import 'package:klik/core/errors/failures.dart';
 import 'package:klik/features/gallery/domain/entities/photo_metadata.dart';
 import 'package:klik/features/gallery/domain/repositories/photo_repository.dart';
@@ -26,7 +27,7 @@ class PhotoRepositoryImpl implements PhotoRepository {
       }
 
       final result = await SharePlus.instance.share(
-        ShareParams(files: [XFile(photoPath)], subject: 'Shared from Klik'),
+        ShareParams(files: [XFile(photoPath)], subject: AppConstants.shareSubject),
       );
 
       if (result.status == ShareResultStatus.success ||
