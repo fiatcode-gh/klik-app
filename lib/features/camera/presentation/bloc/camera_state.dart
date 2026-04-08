@@ -21,27 +21,31 @@ class CameraReady extends CameraState {
   final FlashMode flashMode;
   final bool isFlashSupported;
   final CameraController? controller;
+  final String? lastPhotoPath;
 
   const CameraReady({
     required this.flashMode,
     this.isFlashSupported = true,
     this.controller,
+    this.lastPhotoPath,
   });
 
   CameraReady copyWith({
     FlashMode? flashMode,
     bool? isFlashSupported,
     CameraController? controller,
+    String? lastPhotoPath,
   }) {
     return CameraReady(
       flashMode: flashMode ?? this.flashMode,
       isFlashSupported: isFlashSupported ?? this.isFlashSupported,
       controller: controller ?? this.controller,
+      lastPhotoPath: lastPhotoPath ?? this.lastPhotoPath,
     );
   }
 
   @override
-  List<Object?> get props => [flashMode, isFlashSupported];
+  List<Object?> get props => [flashMode, isFlashSupported, lastPhotoPath];
 }
 
 class CameraCapturing extends CameraState {
