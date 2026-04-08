@@ -9,6 +9,8 @@ import 'package:klik/features/camera/domain/usecases/initialize_camera.dart'
     as usecase;
 import 'package:klik/features/camera/domain/usecases/set_flash_mode.dart'
     as usecase;
+import 'package:klik/features/camera/domain/usecases/dispose_camera.dart'
+    as usecase;
 import 'package:klik/features/camera/presentation/bloc/camera_bloc.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_event.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_state.dart';
@@ -20,20 +22,25 @@ class MockCapturePhoto extends Mock implements usecase.CapturePhoto {}
 
 class MockSetFlashMode extends Mock implements usecase.SetFlashMode {}
 
+class MockDisposeCamera extends Mock implements usecase.DisposeCamera {}
+
 void main() {
   late CameraBloc bloc;
   late MockInitializeCamera mockInitializeCamera;
   late MockCapturePhoto mockCapturePhoto;
   late MockSetFlashMode mockSetFlashMode;
+  late MockDisposeCamera mockDisposeCamera;
 
   setUp(() {
     mockInitializeCamera = MockInitializeCamera();
     mockCapturePhoto = MockCapturePhoto();
     mockSetFlashMode = MockSetFlashMode();
+    mockDisposeCamera = MockDisposeCamera();
     bloc = CameraBloc(
       initializeCamera: mockInitializeCamera,
       capturePhoto: mockCapturePhoto,
       setFlashMode: mockSetFlashMode,
+      disposeCamera: mockDisposeCamera,
     );
   });
 
