@@ -2,12 +2,17 @@ import 'dart:io';
 import 'package:camera/camera.dart';
 import 'package:klik/core/errors/failures.dart';
 import 'package:klik/core/utils/file_utils.dart';
+import 'package:klik/core/services/permission_service.dart';
 import 'package:klik/features/camera/domain/entities/flash_mode.dart' as domain;
 import 'package:dartz/dartz.dart';
 
 class CameraLocalDataSource {
   CameraController? _controller;
   List<CameraDescription> _cameras = [];
+  final PermissionService _permissionService;
+
+  CameraLocalDataSource({PermissionService? permissionService})
+    : _permissionService = permissionService ?? PermissionService();
 
   CameraController? get controller => _controller;
 
@@ -36,6 +41,22 @@ class CameraLocalDataSource {
 
   Future<Either<Failure, void>> initialize() async {
     try {
+      final hasCameraPermission = await _permissionService
+          .requestCameraPermission();
+      if (!hasCameraPermission) {
+        return const Left(
+          PermissionFailure(message: 'Camera permission denied'),
+        );
+      }
+
+      final hasStoragePermission = await _permissionService
+          .requestStoragePermission();
+      if (!hasStoragePermission) {
+        return const Left(
+          PermissionFailure(message: 'Storage permission denied'),
+        );
+      }
+
       _cameras = await availableCameras();
 
       if (_cameras.isEmpty) {
