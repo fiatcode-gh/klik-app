@@ -10,6 +10,7 @@ import 'package:klik/features/camera/domain/entities/flash_mode.dart' as domain;
 class CameraLocalDataSource {
   CameraController? _controller;
   List<CameraDescription> _cameras = [];
+  bool _isFlashSupported = false;
   final PermissionService _permissionService;
 
   CameraLocalDataSource({PermissionService? permissionService})
@@ -74,6 +75,9 @@ class CameraLocalDataSource {
 
       await _controller!.initialize();
 
+      // Probe flash support once during init and cache the result
+      _isFlashSupported = await _checkFlashSupport();
+
       try {
         await _controller!.setFlashMode(FlashMode.off);
       } catch (_) {
@@ -94,6 +98,7 @@ class CameraLocalDataSource {
     try {
       await _controller?.dispose();
       _controller = null;
+      _isFlashSupported = false;
       return const Right(null);
     } catch (e) {
       return Left(CameraFailure(message: e.toString()));
@@ -157,6 +162,10 @@ class CameraLocalDataSource {
   }
 
   Future<bool> isFlashSupported() async {
+    return _isFlashSupported;
+  }
+
+  Future<bool> _checkFlashSupport() async {
     if (_controller == null || !_controller!.value.isInitialized) {
       return false;
     }
