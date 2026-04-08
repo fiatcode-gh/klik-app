@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:klik/core/theme/app_colors.dart';
-import 'package:klik/core/services/permission_service.dart';
 import 'package:klik/features/gallery/domain/entities/photo.dart';
 import 'package:klik/features/gallery/domain/usecases/delete_photos.dart'
     as usecase;
@@ -24,12 +23,10 @@ class GalleryPage extends StatefulWidget {
 
 class _GalleryPageState extends State<GalleryPage> {
   late GalleryBloc _galleryBloc;
-  late PermissionService _permissionService;
 
   @override
   void initState() {
     super.initState();
-    _permissionService = PermissionService();
     final galleryDataSource = GalleryLocalDataSource();
     final galleryRepository = GalleryRepositoryImpl(
       localDataSource: galleryDataSource,
@@ -38,15 +35,7 @@ class _GalleryPageState extends State<GalleryPage> {
       getPhotos: usecase.GetPhotos(galleryRepository),
       deletePhotos: usecase.DeletePhotos(galleryRepository),
     );
-    _loadPhotos();
-  }
-
-  Future<void> _loadPhotos() async {
-    final hasStoragePermission = await _permissionService
-        .requestStoragePermission();
-    if (hasStoragePermission) {
-      _galleryBloc.add(const LoadPhotos());
-    }
+    _galleryBloc.add(const LoadPhotos());
   }
 
   @override
