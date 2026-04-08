@@ -28,12 +28,10 @@ class _GalleryPageState extends State<GalleryPage> {
   @override
   void initState() {
     super.initState();
-    _galleryBloc.add(const LoadPhotos());
   }
 
   @override
   void dispose() {
-    _galleryBloc.close();
     super.dispose();
   }
 
