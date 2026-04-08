@@ -8,6 +8,8 @@ import 'package:klik/features/camera/domain/usecases/initialize_camera.dart'
     as usecase;
 import 'package:klik/features/camera/domain/usecases/set_flash_mode.dart'
     as usecase;
+import 'package:klik/features/camera/domain/usecases/dispose_camera.dart'
+    as usecase;
 import 'package:klik/features/camera/presentation/bloc/camera_bloc.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_event.dart';
 import 'package:klik/features/gallery/data/datasources/gallery_local_data_source.dart';
@@ -49,6 +51,7 @@ class _HomePageState extends State<HomePage> {
       initializeCamera: usecase.InitializeCamera(cameraRepository),
       capturePhoto: usecase.CapturePhoto(cameraRepository),
       setFlashMode: usecase.SetFlashMode(cameraRepository),
+      disposeCamera: usecase.DisposeCamera(cameraRepository),
     );
     _cameraBloc.add(const InitializeCameraEvent());
 

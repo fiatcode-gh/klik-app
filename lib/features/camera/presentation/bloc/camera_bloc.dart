@@ -6,6 +6,8 @@ import 'package:klik/features/camera/domain/usecases/capture_photo.dart'
     as usecase;
 import 'package:klik/features/camera/domain/usecases/set_flash_mode.dart'
     as usecase;
+import 'package:klik/features/camera/domain/usecases/dispose_camera.dart'
+    as usecase;
 import 'package:klik/features/camera/presentation/bloc/camera_event.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_state.dart';
 
@@ -13,11 +15,13 @@ class CameraBloc extends Bloc<CameraEvent, CameraState> {
   final usecase.InitializeCamera initializeCamera;
   final usecase.CapturePhoto capturePhoto;
   final usecase.SetFlashMode setFlashMode;
+  final usecase.DisposeCamera disposeCamera;
 
   CameraBloc({
     required this.initializeCamera,
     required this.capturePhoto,
     required this.setFlashMode,
+    required this.disposeCamera,
   }) : super(const CameraInitial()) {
     on<InitializeCameraEvent>(_onInitializeCamera);
     on<DisposeCameraEvent>(_onDisposeCamera);
@@ -46,6 +50,7 @@ class CameraBloc extends Bloc<CameraEvent, CameraState> {
     DisposeCameraEvent event,
     Emitter<CameraState> emit,
   ) async {
+    await disposeCamera();
     emit(const CameraInitial());
   }
 
