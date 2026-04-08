@@ -8,6 +8,7 @@ import 'package:klik/features/camera/domain/usecases/set_flash_mode.dart'
     as usecase;
 import 'package:klik/features/camera/domain/usecases/dispose_camera.dart'
     as usecase;
+import 'package:klik/features/camera/presentation/camera_controller_provider.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_event.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_state.dart';
 
@@ -16,12 +17,14 @@ class CameraBloc extends Bloc<CameraEvent, CameraState> {
   final usecase.CapturePhoto capturePhoto;
   final usecase.SetFlashMode setFlashMode;
   final usecase.DisposeCamera disposeCamera;
+  final CameraControllerProvider controllerProvider;
 
   CameraBloc({
     required this.initializeCamera,
     required this.capturePhoto,
     required this.setFlashMode,
     required this.disposeCamera,
+    required this.controllerProvider,
   }) : super(const CameraInitial()) {
     on<InitializeCameraEvent>(_onInitializeCamera);
     on<DisposeCameraEvent>(_onDisposeCamera);
@@ -42,7 +45,10 @@ class CameraBloc extends Bloc<CameraEvent, CameraState> {
       (failure) => emit(
         CameraError(message: failure.message ?? 'Camera initialization failed'),
       ),
-      (_) => emit(const CameraReady(flashMode: FlashMode.off)),
+      (_) => emit(CameraReady(
+        flashMode: FlashMode.off,
+        controller: controllerProvider.controller,
+      )),
     );
   }
 
@@ -102,7 +108,10 @@ class CameraBloc extends Bloc<CameraEvent, CameraState> {
     final currentState = state;
     if (currentState is! CameraReady) return;
 
-    emit(CameraCapturing(flashMode: currentState.flashMode));
+    emit(CameraCapturing(
+      flashMode: currentState.flashMode,
+      controller: currentState.controller,
+    ));
 
     final result = await capturePhoto();
 
@@ -117,7 +126,10 @@ class CameraBloc extends Bloc<CameraEvent, CameraState> {
             flashMode: currentState.flashMode,
           ),
         );
-        emit(CameraReady(flashMode: currentState.flashMode));
+        emit(CameraReady(
+          flashMode: currentState.flashMode,
+          controller: currentState.controller,
+        ));
       },
     );
   }

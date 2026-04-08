@@ -1,3 +1,4 @@
+import 'package:camera/camera.dart' hide FlashMode;
 import 'package:equatable/equatable.dart';
 import 'package:klik/features/camera/domain/entities/flash_mode.dart';
 
@@ -19,13 +20,23 @@ class CameraInitializing extends CameraState {
 class CameraReady extends CameraState {
   final FlashMode flashMode;
   final bool isFlashSupported;
+  final CameraController? controller;
 
-  const CameraReady({required this.flashMode, this.isFlashSupported = true});
+  const CameraReady({
+    required this.flashMode,
+    this.isFlashSupported = true,
+    this.controller,
+  });
 
-  CameraReady copyWith({FlashMode? flashMode, bool? isFlashSupported}) {
+  CameraReady copyWith({
+    FlashMode? flashMode,
+    bool? isFlashSupported,
+    CameraController? controller,
+  }) {
     return CameraReady(
       flashMode: flashMode ?? this.flashMode,
       isFlashSupported: isFlashSupported ?? this.isFlashSupported,
+      controller: controller ?? this.controller,
     );
   }
 
@@ -35,8 +46,9 @@ class CameraReady extends CameraState {
 
 class CameraCapturing extends CameraState {
   final FlashMode flashMode;
+  final CameraController? controller;
 
-  const CameraCapturing({required this.flashMode});
+  const CameraCapturing({required this.flashMode, this.controller});
 
   @override
   List<Object?> get props => [flashMode];

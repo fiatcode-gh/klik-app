@@ -6,8 +6,9 @@ import 'package:klik/core/errors/failures.dart';
 import 'package:klik/core/services/permission_service.dart';
 import 'package:klik/core/utils/file_utils.dart';
 import 'package:klik/features/camera/domain/entities/flash_mode.dart' as domain;
+import 'package:klik/features/camera/presentation/camera_controller_provider.dart';
 
-class CameraLocalDataSource {
+class CameraLocalDataSource implements CameraControllerProvider {
   CameraController? _controller;
   List<CameraDescription> _cameras = [];
   bool _isFlashSupported = false;

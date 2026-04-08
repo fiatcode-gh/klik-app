@@ -1,4 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:camera/camera.dart' hide FlashMode;
 import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:klik/core/errors/failures.dart';
@@ -11,6 +12,7 @@ import 'package:klik/features/camera/domain/usecases/set_flash_mode.dart'
     as usecase;
 import 'package:klik/features/camera/domain/usecases/dispose_camera.dart'
     as usecase;
+import 'package:klik/features/camera/presentation/camera_controller_provider.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_bloc.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_event.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_state.dart';
@@ -24,23 +26,30 @@ class MockSetFlashMode extends Mock implements usecase.SetFlashMode {}
 
 class MockDisposeCamera extends Mock implements usecase.DisposeCamera {}
 
+class MockCameraControllerProvider extends Mock
+    implements CameraControllerProvider {}
+
 void main() {
   late CameraBloc bloc;
   late MockInitializeCamera mockInitializeCamera;
   late MockCapturePhoto mockCapturePhoto;
   late MockSetFlashMode mockSetFlashMode;
   late MockDisposeCamera mockDisposeCamera;
+  late MockCameraControllerProvider mockControllerProvider;
 
   setUp(() {
     mockInitializeCamera = MockInitializeCamera();
     mockCapturePhoto = MockCapturePhoto();
     mockSetFlashMode = MockSetFlashMode();
     mockDisposeCamera = MockDisposeCamera();
+    mockControllerProvider = MockCameraControllerProvider();
+    when(() => mockControllerProvider.controller).thenReturn(null);
     bloc = CameraBloc(
       initializeCamera: mockInitializeCamera,
       capturePhoto: mockCapturePhoto,
       setFlashMode: mockSetFlashMode,
       disposeCamera: mockDisposeCamera,
+      controllerProvider: mockControllerProvider,
     );
   });
 
