@@ -73,12 +73,13 @@ void main() {
       expect(result, const Right<Failure, String>('/path/to/photo.jpg'));
     });
 
-    test('isFlashSupported should return boolean', () async {
-      when(() => repository.isFlashSupported()).thenAnswer((_) async => true);
+    test('isFlashSupported should return Right(true) when supported', () async {
+      when(() => repository.isFlashSupported())
+          .thenAnswer((_) async => const Right(true));
 
       final result = await repository.isFlashSupported();
 
-      expect(result, true);
+      expect(result, const Right<Failure, bool>(true));
     });
 
     test('dispose should complete without error', () async {

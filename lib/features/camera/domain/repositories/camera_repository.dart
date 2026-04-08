@@ -13,5 +13,5 @@ abstract class CameraRepository {
 
   Future<Either<Failure, String>> capturePhoto();
 
-  Future<bool> isFlashSupported();
+  Future<Either<Failure, bool>> isFlashSupported();
 }

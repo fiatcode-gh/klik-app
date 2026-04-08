@@ -161,8 +161,8 @@ class CameraLocalDataSource {
     }
   }
 
-  Future<bool> isFlashSupported() async {
-    return _isFlashSupported;
+  Future<Either<Failure, bool>> isFlashSupported() async {
+    return Right(_isFlashSupported);
   }
 
   Future<bool> _checkFlashSupport() async {

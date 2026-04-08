@@ -35,7 +35,7 @@ class CameraRepositoryImpl implements CameraRepository {
   }
 
   @override
-  Future<bool> isFlashSupported() async {
+  Future<Either<Failure, bool>> isFlashSupported() async {
     return localDataSource.isFlashSupported();
   }
 }
