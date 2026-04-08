@@ -49,14 +49,6 @@ class CameraLocalDataSource {
         );
       }
 
-      final hasStoragePermission = await _permissionService
-          .requestStoragePermission();
-      if (!hasStoragePermission) {
-        return const Left(
-          PermissionFailure(message: 'Storage permission denied'),
-        );
-      }
-
       _cameras = await availableCameras();
 
       if (_cameras.isEmpty) {
@@ -70,13 +62,18 @@ class CameraLocalDataSource {
 
       _controller = CameraController(
         backCamera,
-        ResolutionPreset.veryHigh,
+        ResolutionPreset.max,
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.jpeg,
       );
 
       await _controller!.initialize();
-      await _controller!.setFlashMode(FlashMode.off);
+
+      try {
+        await _controller!.setFlashMode(FlashMode.off);
+      } catch (_) {
+        // Flash might not be supported, ignore
+      }
 
       return const Right(null);
     } on CameraException catch (e) {
