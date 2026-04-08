@@ -124,7 +124,10 @@ class GalleryBloc extends Bloc<GalleryEvent, GalleryState> {
     final selectedIds = currentState.selectedPhotoIds.toList();
     if (selectedIds.isEmpty) return;
 
-    emit(GalleryDeleting(photos: currentState.photos, deletedCount: 0));
+    final deletedCount = selectedIds.length;
+    emit(
+      GalleryDeleting(photos: currentState.photos, deletedCount: deletedCount),
+    );
 
     final result = await deletePhotos(selectedIds);
 
