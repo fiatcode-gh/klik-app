@@ -27,13 +27,14 @@ class CameraPage extends StatefulWidget {
 
 class _CameraPageState extends State<CameraPage> {
   late CameraBloc _cameraBloc;
+  late CameraLocalDataSource _cameraDataSource;
 
   @override
   void initState() {
     super.initState();
-    final cameraDataSource = CameraLocalDataSource();
+    _cameraDataSource = CameraLocalDataSource();
     final cameraRepository = CameraRepositoryImpl(
-      localDataSource: cameraDataSource,
+      localDataSource: _cameraDataSource,
     );
     _cameraBloc = CameraBloc(
       initializeCamera: usecase.InitializeCamera(cameraRepository),
@@ -108,8 +109,7 @@ class _CameraPageState extends State<CameraPage> {
             }
 
             if (state is CameraReady || state is CameraCapturing) {
-              final cameraDataSource = CameraLocalDataSource();
-              final controller = cameraDataSource.controller;
+              final controller = _cameraDataSource.controller;
               final flashMode = state is CameraReady
                   ? state.flashMode
                   : (state as CameraCapturing).flashMode;
