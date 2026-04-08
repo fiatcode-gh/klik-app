@@ -40,8 +40,6 @@ class _CameraPageState extends State<CameraPage> {
 
   @override
   void dispose() {
-    _cameraBloc.add(const DisposeCameraEvent());
-    _cameraBloc.close();
     super.dispose();
   }
 
