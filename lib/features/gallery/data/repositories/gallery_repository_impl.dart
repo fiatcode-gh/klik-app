@@ -28,4 +28,9 @@ class GalleryRepositoryImpl implements GalleryRepository {
   Future<Either<Failure, void>> refreshPhotos() async {
     return localDataSource.refreshPhotos();
   }
+
+  @override
+  Future<Either<Failure, String>> savePhoto(String sourcePath) async {
+    return localDataSource.savePhoto(sourcePath);
+  }
 }

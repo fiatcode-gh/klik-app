@@ -17,6 +17,7 @@ import 'package:klik/features/gallery/domain/usecases/copy_photo_to_clipboard.da
 import 'package:klik/features/gallery/domain/usecases/delete_photos.dart';
 import 'package:klik/features/gallery/domain/usecases/get_photo_metadata.dart';
 import 'package:klik/features/gallery/domain/usecases/get_photos.dart';
+import 'package:klik/features/gallery/domain/usecases/save_photo.dart';
 import 'package:klik/features/gallery/domain/usecases/share_photo.dart';
 import 'package:klik/features/gallery/presentation/bloc/gallery_bloc.dart';
 
@@ -75,6 +76,7 @@ void initDependencies() {
   // Use cases
   sl.registerLazySingleton(() => GetPhotos(sl<GalleryRepository>()));
   sl.registerLazySingleton(() => DeletePhotos(sl<GalleryRepository>()));
+  sl.registerLazySingleton(() => SavePhoto(sl<GalleryRepository>()));
   sl.registerLazySingleton(() => GetPhotoMetadata(sl<PhotoRepository>()));
   sl.registerLazySingleton(() => SharePhoto(sl<PhotoRepository>()));
   sl.registerLazySingleton(() => CopyPhotoToClipboard(sl<PhotoRepository>()));
