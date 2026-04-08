@@ -103,12 +103,15 @@ class CameraBloc extends Bloc<CameraEvent, CameraState> {
       (failure) => emit(
         CameraError(message: failure.message ?? 'Failed to capture photo'),
       ),
-      (photoPath) => emit(
-        CameraCaptureSuccess(
-          photoPath: photoPath,
-          flashMode: currentState.flashMode,
-        ),
-      ),
+      (photoPath) {
+        emit(
+          CameraCaptureSuccess(
+            photoPath: photoPath,
+            flashMode: currentState.flashMode,
+          ),
+        );
+        emit(CameraReady(flashMode: currentState.flashMode));
+      },
     );
   }
 }
