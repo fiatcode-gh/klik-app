@@ -171,7 +171,7 @@ void main() {
       ),
       act: (bloc) => bloc.add(const DeleteSelectedPhotos()),
       expect: () => [
-        GalleryDeleting(photos: testPhotos, deletedCount: 0),
+        GalleryDeleting(photos: testPhotos, deletedCount: 1),
         GalleryLoaded(photos: [testPhotos.last]),
       ],
     );
