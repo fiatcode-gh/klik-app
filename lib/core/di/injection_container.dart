@@ -55,6 +55,7 @@ void initDependencies() {
       setFlashMode: sl<SetFlashMode>(),
       disposeCamera: sl<DisposeCamera>(),
       controllerProvider: sl<CameraControllerProvider>(),
+      savePhoto: sl<SavePhoto>(),
     ),
   );
 

@@ -8,6 +8,8 @@ import 'package:klik/features/camera/domain/usecases/set_flash_mode.dart'
     as usecase;
 import 'package:klik/features/camera/domain/usecases/dispose_camera.dart'
     as usecase;
+import 'package:klik/features/gallery/domain/usecases/save_photo.dart'
+    as usecase;
 import 'package:klik/features/camera/presentation/camera_controller_provider.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_event.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_state.dart';
@@ -17,6 +19,7 @@ class CameraBloc extends Bloc<CameraEvent, CameraState> {
   final usecase.CapturePhoto capturePhoto;
   final usecase.SetFlashMode setFlashMode;
   final usecase.DisposeCamera disposeCamera;
+  final usecase.SavePhoto savePhoto;
   final CameraControllerProvider controllerProvider;
 
   CameraBloc({
@@ -24,6 +27,7 @@ class CameraBloc extends Bloc<CameraEvent, CameraState> {
     required this.capturePhoto,
     required this.setFlashMode,
     required this.disposeCamera,
+    required this.savePhoto,
     required this.controllerProvider,
   }) : super(const CameraInitial()) {
     on<InitializeCameraEvent>(_onInitializeCamera);
@@ -113,23 +117,33 @@ class CameraBloc extends Bloc<CameraEvent, CameraState> {
       controller: currentState.controller,
     ));
 
-    final result = await capturePhoto();
+    final captureResult = await capturePhoto();
 
-    result.fold(
-      (failure) => emit(
+    await captureResult.fold(
+      (failure) async => emit(
         CameraError(message: failure.message ?? 'Failed to capture photo'),
       ),
-      (photoPath) {
-        emit(
-          CameraCaptureSuccess(
-            photoPath: photoPath,
-            flashMode: currentState.flashMode,
+      (tempPath) async {
+        final saveResult = await savePhoto(tempPath);
+
+        await saveResult.fold(
+          (failure) async => emit(
+            CameraError(message: failure.message ?? 'Failed to save photo'),
           ),
+          (savedPath) async {
+            emit(
+              CameraCaptureSuccess(
+                photoPath: savedPath,
+                flashMode: currentState.flashMode,
+              ),
+            );
+            emit(CameraReady(
+              flashMode: currentState.flashMode,
+              controller: currentState.controller,
+              lastPhotoPath: savedPath,
+            ));
+          },
         );
-        emit(CameraReady(
-          flashMode: currentState.flashMode,
-          controller: currentState.controller,
-        ));
       },
     );
   }

@@ -12,6 +12,8 @@ import 'package:klik/features/camera/domain/usecases/set_flash_mode.dart'
     as usecase;
 import 'package:klik/features/camera/domain/usecases/dispose_camera.dart'
     as usecase;
+import 'package:klik/features/gallery/domain/usecases/save_photo.dart'
+    as usecase;
 import 'package:klik/features/camera/presentation/camera_controller_provider.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_bloc.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_event.dart';
@@ -26,6 +28,8 @@ class MockSetFlashMode extends Mock implements usecase.SetFlashMode {}
 
 class MockDisposeCamera extends Mock implements usecase.DisposeCamera {}
 
+class MockSavePhoto extends Mock implements usecase.SavePhoto {}
+
 class MockCameraControllerProvider extends Mock
     implements CameraControllerProvider {}
 
@@ -35,6 +39,7 @@ void main() {
   late MockCapturePhoto mockCapturePhoto;
   late MockSetFlashMode mockSetFlashMode;
   late MockDisposeCamera mockDisposeCamera;
+  late MockSavePhoto mockSavePhoto;
   late MockCameraControllerProvider mockControllerProvider;
 
   setUp(() {
@@ -42,6 +47,7 @@ void main() {
     mockCapturePhoto = MockCapturePhoto();
     mockSetFlashMode = MockSetFlashMode();
     mockDisposeCamera = MockDisposeCamera();
+    mockSavePhoto = MockSavePhoto();
     mockControllerProvider = MockCameraControllerProvider();
     when(() => mockControllerProvider.controller).thenReturn(null);
     bloc = CameraBloc(
@@ -49,6 +55,7 @@ void main() {
       capturePhoto: mockCapturePhoto,
       setFlashMode: mockSetFlashMode,
       disposeCamera: mockDisposeCamera,
+      savePhoto: mockSavePhoto,
       controllerProvider: mockControllerProvider,
     );
   });
@@ -141,11 +148,12 @@ void main() {
     );
 
     blocTest<CameraBloc, CameraState>(
-      'should emit [CameraCapturing, CameraCaptureSuccess, CameraReady] when capture succeeds',
+      'should capture, save to gallery, and return to CameraReady with lastPhotoPath',
       build: () {
-        when(
-          () => mockCapturePhoto(),
-        ).thenAnswer((_) async => const Right('/path/to/photo.jpg'));
+        when(() => mockCapturePhoto())
+            .thenAnswer((_) async => const Right('/tmp/photo.jpg'));
+        when(() => mockSavePhoto('/tmp/photo.jpg'))
+            .thenAnswer((_) async => const Right('/saved/photo.jpg'));
         return bloc;
       },
       seed: () => const CameraReady(flashMode: FlashMode.off),
@@ -153,10 +161,10 @@ void main() {
       expect: () => [
         const CameraCapturing(flashMode: FlashMode.off),
         const CameraCaptureSuccess(
-          photoPath: '/path/to/photo.jpg',
+          photoPath: '/saved/photo.jpg',
           flashMode: FlashMode.off,
         ),
-        const CameraReady(flashMode: FlashMode.off),
+        const CameraReady(flashMode: FlashMode.off, lastPhotoPath: '/saved/photo.jpg'),
       ],
     );
 
