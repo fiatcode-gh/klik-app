@@ -2,7 +2,6 @@ import 'package:camera/camera.dart' hide FlashMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:klik/core/theme/app_colors.dart';
-import 'package:klik/features/camera/data/datasources/camera_local_data_source.dart';
 import 'package:klik/features/camera/domain/entities/flash_mode.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_bloc.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_event.dart';
@@ -13,35 +12,24 @@ import 'package:klik/features/camera/presentation/widgets/flash_toggle_button.da
 
 class CameraPage extends StatefulWidget {
   final CameraBloc cameraBloc;
-  final CameraLocalDataSource cameraDataSource;
 
   const CameraPage({
     super.key,
     required this.cameraBloc,
-    required this.cameraDataSource,
   });
 
   @override
   State<CameraPage> createState() => _CameraPageState(
     cameraBloc: cameraBloc,
-    cameraDataSource: cameraDataSource,
   );
 }
 
 class _CameraPageState extends State<CameraPage> {
   late final CameraBloc _cameraBloc;
-  late final CameraLocalDataSource _cameraDataSource;
 
   _CameraPageState({
     required CameraBloc cameraBloc,
-    required CameraLocalDataSource cameraDataSource,
-  }) : _cameraBloc = cameraBloc,
-       _cameraDataSource = cameraDataSource;
-
-  @override
-  void dispose() {
-    super.dispose();
-  }
+  }) : _cameraBloc = cameraBloc;
 
   @override
   Widget build(BuildContext context) {
@@ -120,7 +108,9 @@ class _CameraPageState extends State<CameraPage> {
             }
 
             if (state is CameraReady || state is CameraCapturing) {
-              final controller = _cameraDataSource.controller;
+              final controller = state is CameraReady
+                  ? state.controller
+                  : (state as CameraCapturing).controller;
               final flashMode = state is CameraReady
                   ? state.flashMode
                   : (state as CameraCapturing).flashMode;
