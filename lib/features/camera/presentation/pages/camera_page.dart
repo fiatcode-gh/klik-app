@@ -3,14 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:klik/core/theme/app_colors.dart';
 import 'package:klik/features/camera/data/datasources/camera_local_data_source.dart';
-import 'package:klik/features/camera/data/repositories/camera_repository_impl.dart';
 import 'package:klik/features/camera/domain/entities/flash_mode.dart';
-import 'package:klik/features/camera/domain/usecases/capture_photo.dart'
-    as usecase;
-import 'package:klik/features/camera/domain/usecases/initialize_camera.dart'
-    as usecase;
-import 'package:klik/features/camera/domain/usecases/set_flash_mode.dart'
-    as usecase;
 import 'package:klik/features/camera/presentation/bloc/camera_bloc.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_event.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_state.dart';
@@ -19,30 +12,31 @@ import 'package:klik/features/camera/presentation/widgets/capture_button.dart';
 import 'package:klik/features/camera/presentation/widgets/flash_toggle_button.dart';
 
 class CameraPage extends StatefulWidget {
-  const CameraPage({super.key});
+  final CameraBloc cameraBloc;
+  final CameraLocalDataSource cameraDataSource;
+
+  const CameraPage({
+    super.key,
+    required this.cameraBloc,
+    required this.cameraDataSource,
+  });
 
   @override
-  State<CameraPage> createState() => _CameraPageState();
+  State<CameraPage> createState() => _CameraPageState(
+    cameraBloc: cameraBloc,
+    cameraDataSource: cameraDataSource,
+  );
 }
 
 class _CameraPageState extends State<CameraPage> {
-  late CameraBloc _cameraBloc;
-  late CameraLocalDataSource _cameraDataSource;
+  late final CameraBloc _cameraBloc;
+  late final CameraLocalDataSource _cameraDataSource;
 
-  @override
-  void initState() {
-    super.initState();
-    _cameraDataSource = CameraLocalDataSource();
-    final cameraRepository = CameraRepositoryImpl(
-      localDataSource: _cameraDataSource,
-    );
-    _cameraBloc = CameraBloc(
-      initializeCamera: usecase.InitializeCamera(cameraRepository),
-      capturePhoto: usecase.CapturePhoto(cameraRepository),
-      setFlashMode: usecase.SetFlashMode(cameraRepository),
-    );
-    _cameraBloc.add(const InitializeCameraEvent());
-  }
+  _CameraPageState({
+    required CameraBloc cameraBloc,
+    required CameraLocalDataSource cameraDataSource,
+  }) : _cameraBloc = cameraBloc,
+       _cameraDataSource = cameraDataSource;
 
   @override
   void dispose() {
