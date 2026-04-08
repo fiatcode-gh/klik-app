@@ -7,6 +7,7 @@ import 'package:klik/features/gallery/domain/usecases/share_photo.dart'
     as usecase;
 import 'package:klik/features/gallery/domain/usecases/copy_photo_to_clipboard.dart'
     as usecase;
+import 'package:klik/features/gallery/domain/entities/photo_metadata.dart';
 import 'package:klik/features/gallery/data/datasources/gallery_local_data_source.dart';
 import 'package:klik/features/gallery/data/repositories/photo_repository_impl.dart';
 import 'package:klik/features/gallery/presentation/bloc/gallery_bloc.dart';
@@ -205,7 +206,7 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
     }
   }
 
-  void _showMetadataSheet(BuildContext context, dynamic metadata) {
+  void _showMetadataSheet(BuildContext context, PhotoMetadata metadata) {
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.surface,
