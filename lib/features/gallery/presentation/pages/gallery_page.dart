@@ -7,6 +7,7 @@ import 'package:klik/features/gallery/presentation/bloc/gallery_event.dart';
 import 'package:klik/features/gallery/presentation/bloc/gallery_state.dart';
 import 'package:klik/features/gallery/presentation/widgets/photo_grid.dart';
 import 'package:klik/features/gallery/presentation/widgets/photo_grid_shimmer.dart';
+import 'package:klik/features/gallery/presentation/pages/photo_viewer_page.dart';
 
 class GalleryPage extends StatefulWidget {
   final GalleryBloc galleryBloc;
@@ -50,6 +51,13 @@ class _GalleryPageState extends State<GalleryPage> {
                 SnackBar(
                   content: Text(state.message),
                   backgroundColor: AppColors.error,
+                ),
+              );
+            }
+            if (state is PhotoViewing) {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => PhotoViewerPage(galleryBloc: _galleryBloc),
                 ),
               );
             }
