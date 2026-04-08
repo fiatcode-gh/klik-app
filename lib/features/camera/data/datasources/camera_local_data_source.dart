@@ -1,10 +1,11 @@
 import 'dart:io';
+
 import 'package:camera/camera.dart';
-import 'package:klik/core/errors/failures.dart';
-import 'package:klik/core/utils/file_utils.dart';
-import 'package:klik/core/services/permission_service.dart';
-import 'package:klik/features/camera/domain/entities/flash_mode.dart' as domain;
 import 'package:dartz/dartz.dart';
+import 'package:klik/core/errors/failures.dart';
+import 'package:klik/core/services/permission_service.dart';
+import 'package:klik/core/utils/file_utils.dart';
+import 'package:klik/features/camera/domain/entities/flash_mode.dart' as domain;
 
 class CameraLocalDataSource {
   CameraController? _controller;
@@ -66,7 +67,7 @@ class CameraLocalDataSource {
 
       _controller = CameraController(
         backCamera,
-        ResolutionPreset.medium,
+        ResolutionPreset.max,
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.jpeg,
       );
@@ -159,6 +160,13 @@ class CameraLocalDataSource {
     if (_controller == null || !_controller!.value.isInitialized) {
       return false;
     }
-    return true;
+    try {
+      await _controller!.setFlashMode(FlashMode.always);
+      final supported = _controller!.value.flashMode == FlashMode.always;
+      await _controller!.setFlashMode(FlashMode.off);
+      return supported;
+    } catch (e) {
+      return false;
+    }
   }
 }
