@@ -40,13 +40,26 @@ class GalleryBloc extends Bloc<GalleryEvent, GalleryState> {
     RefreshPhotos event,
     Emitter<GalleryState> emit,
   ) async {
+    final currentState = state;
+    final previousSelectedIds = currentState is GalleryLoaded
+        ? currentState.selectedPhotoIds
+        : <String>{};
+    final wasSelecting =
+        currentState is GalleryLoaded && currentState.isSelecting;
+
     final result = await getPhotos();
 
     result.fold(
       (failure) => emit(
         GalleryError(message: failure.message ?? 'Failed to refresh photos'),
       ),
-      (photos) => emit(GalleryLoaded(photos: photos)),
+      (photos) => emit(
+        GalleryLoaded(
+          photos: photos,
+          selectedPhotoIds: previousSelectedIds,
+          isSelecting: wasSelecting,
+        ),
+      ),
     );
   }
 
