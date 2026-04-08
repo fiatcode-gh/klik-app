@@ -121,7 +121,7 @@ class GalleryLocalDataSource {
 
   Future<Either<Failure, void>> refreshPhotos() async {
     try {
-      await PhotoManager.getAssetPathList(type: RequestType.image);
+      await PhotoManager.requestPermissionExtend();
       return const Right(null);
     } catch (e) {
       return Left(StorageFailure(message: e.toString()));
