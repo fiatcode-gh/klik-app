@@ -113,6 +113,25 @@ void main() {
     );
 
     blocTest<CameraBloc, CameraState>(
+      'should emit CameraError then CameraReady when flash toggle fails',
+      build: () {
+        when(
+          () => mockSetFlashMode(FlashMode.on),
+        ).thenAnswer(
+          (_) async =>
+              const Left(CameraFailure(message: 'Flash not available')),
+        );
+        return bloc;
+      },
+      seed: () => const CameraReady(flashMode: FlashMode.off),
+      act: (bloc) => bloc.add(const ToggleFlashEvent()),
+      expect: () => [
+        const CameraError(message: 'Flash not available'),
+        const CameraReady(flashMode: FlashMode.off),
+      ],
+    );
+
+    blocTest<CameraBloc, CameraState>(
       'should emit [CameraCapturing, CameraCaptureSuccess, CameraReady] when capture succeeds',
       build: () {
         when(

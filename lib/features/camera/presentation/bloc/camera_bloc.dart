@@ -83,7 +83,14 @@ class CameraBloc extends Bloc<CameraEvent, CameraState> {
     final result = await setFlashMode(mode);
 
     result.fold(
-      (failure) => emit(currentState),
+      (failure) {
+        emit(
+          CameraError(
+            message: failure.message ?? 'Failed to set flash mode',
+          ),
+        );
+        emit(currentState);
+      },
       (_) => emit(currentState.copyWith(flashMode: mode)),
     );
   }
