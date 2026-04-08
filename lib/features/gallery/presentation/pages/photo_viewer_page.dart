@@ -1,15 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:klik/core/di/injection_container.dart';
 import 'package:klik/core/theme/app_colors.dart';
-import 'package:klik/features/gallery/domain/usecases/get_photo_metadata.dart'
-    as usecase;
-import 'package:klik/features/gallery/domain/usecases/share_photo.dart'
-    as usecase;
-import 'package:klik/features/gallery/domain/usecases/copy_photo_to_clipboard.dart'
-    as usecase;
 import 'package:klik/features/gallery/domain/entities/photo_metadata.dart';
-import 'package:klik/features/gallery/data/datasources/gallery_local_data_source.dart';
-import 'package:klik/features/gallery/data/repositories/photo_repository_impl.dart';
+import 'package:klik/features/gallery/domain/usecases/get_photo_metadata.dart';
+import 'package:klik/features/gallery/domain/usecases/share_photo.dart';
+import 'package:klik/features/gallery/domain/usecases/copy_photo_to_clipboard.dart';
 import 'package:klik/features/gallery/presentation/bloc/gallery_bloc.dart';
 import 'package:klik/features/gallery/presentation/bloc/gallery_event.dart';
 import 'package:klik/features/gallery/presentation/bloc/gallery_state.dart';
@@ -26,9 +22,9 @@ class PhotoViewerPage extends StatefulWidget {
 
 class _PhotoViewerPageState extends State<PhotoViewerPage> {
   late PageController _pageController;
-  late usecase.GetPhotoMetadata _getMetadata;
-  late usecase.SharePhoto _sharePhoto;
-  late usecase.CopyPhotoToClipboard _copyToClipboard;
+  late GetPhotoMetadata _getMetadata;
+  late SharePhoto _sharePhoto;
+  late CopyPhotoToClipboard _copyToClipboard;
 
   @override
   void initState() {
@@ -37,16 +33,9 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
     if (state is PhotoViewing) {
       _pageController = PageController(initialPage: state.currentIndex);
     }
-    _initializeUseCases();
-  }
-
-  void _initializeUseCases() {
-    final galleryDataSource = GalleryLocalDataSource();
-    final photoRepo = PhotoRepositoryImpl(localDataSource: galleryDataSource);
-
-    _getMetadata = usecase.GetPhotoMetadata(photoRepo);
-    _sharePhoto = usecase.SharePhoto(photoRepo);
-    _copyToClipboard = usecase.CopyPhotoToClipboard(photoRepo);
+    _getMetadata = sl<GetPhotoMetadata>();
+    _sharePhoto = sl<SharePhoto>();
+    _copyToClipboard = sl<CopyPhotoToClipboard>();
   }
 
   @override
