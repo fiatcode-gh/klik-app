@@ -2,12 +2,12 @@ import 'dart:io';
 import 'package:dartz/dartz.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:exif/exif.dart';
+import 'package:klik/core/constants/app_constants.dart';
 import 'package:klik/core/errors/failures.dart';
 import 'package:klik/features/gallery/domain/entities/photo.dart';
 import 'package:klik/features/gallery/domain/entities/photo_metadata.dart';
 
 class GalleryLocalDataSource {
-  static const String _klikAlbumName = 'Klik';
 
   Future<Either<Failure, List<Photo>>> getPhotos() async {
     try {
@@ -23,7 +23,7 @@ class GalleryLocalDataSource {
 
       AssetPathEntity? klikAlbum;
       for (final album in albums) {
-        if (album.name == _klikAlbumName) {
+        if (album.name == AppConstants.albumName) {
           klikAlbum = album;
           break;
         }
@@ -35,7 +35,7 @@ class GalleryLocalDataSource {
 
       final List<AssetEntity> assets = await klikAlbum.getAssetListRange(
         start: 0,
-        end: 10000,
+        end: AppConstants.galleryPageSize,
       );
 
       final List<Photo> photos = [];

@@ -1,10 +1,9 @@
 import 'dart:io';
 import 'package:path_provider/path_provider.dart';
+import 'package:klik/core/constants/app_constants.dart';
 
 class FileUtils {
   FileUtils._();
-
-  static const String _appFolderName = 'Klik';
 
   static Future<Directory> get appDirectory async {
     final Directory? externalDir = await getExternalStorageDirectory();
@@ -13,7 +12,7 @@ class FileUtils {
       throw Exception('External storage not available');
     }
 
-    final String dcimPath = '${externalDir.parent.path}/DCIM/$_appFolderName';
+    final String dcimPath = '${externalDir.parent.path}/DCIM/${AppConstants.albumName}';
     final Directory appDir = Directory(dcimPath);
 
     if (!await appDir.exists()) {
@@ -30,7 +29,7 @@ class FileUtils {
         .toIso8601String()
         .replaceAll(':', '-')
         .replaceAll('.', '-');
-    return '${dir.path}/Klik_$timestamp.jpg';
+    return '${dir.path}/${AppConstants.photoFilePrefix}_$timestamp.jpg';
   }
 
   static Future<bool> exists(String path) async {
