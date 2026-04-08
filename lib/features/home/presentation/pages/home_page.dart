@@ -32,6 +32,7 @@ class _HomePageState extends State<HomePage> {
   int _currentIndex = 0;
   late final CameraBloc _cameraBloc;
   late final GalleryBloc _galleryBloc;
+  late final CameraLocalDataSource _cameraDataSource;
 
   @override
   void initState() {
@@ -40,9 +41,9 @@ class _HomePageState extends State<HomePage> {
   }
 
   void _initializeBlocs() {
-    final cameraDataSource = CameraLocalDataSource();
+    _cameraDataSource = CameraLocalDataSource();
     final cameraRepository = CameraRepositoryImpl(
-      localDataSource: cameraDataSource,
+      localDataSource: _cameraDataSource,
     );
     _cameraBloc = CameraBloc(
       initializeCamera: usecase.InitializeCamera(cameraRepository),
@@ -76,8 +77,17 @@ class _HomePageState extends State<HomePage> {
       body: IndexedStack(
         index: _currentIndex,
         children: [
-          BlocProvider.value(value: _cameraBloc, child: const CameraPage()),
-          BlocProvider.value(value: _galleryBloc, child: const GalleryPage()),
+          BlocProvider.value(
+            value: _cameraBloc,
+            child: CameraPage(
+              cameraBloc: _cameraBloc,
+              cameraDataSource: _cameraDataSource,
+            ),
+          ),
+          BlocProvider.value(
+            value: _galleryBloc,
+            child: GalleryPage(galleryBloc: _galleryBloc),
+          ),
         ],
       ),
       bottomNavigationBar: NavigationBar(

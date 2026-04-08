@@ -2,12 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:klik/core/theme/app_colors.dart';
 import 'package:klik/features/gallery/domain/entities/photo.dart';
-import 'package:klik/features/gallery/domain/usecases/delete_photos.dart'
-    as usecase;
-import 'package:klik/features/gallery/domain/usecases/get_photos.dart'
-    as usecase;
-import 'package:klik/features/gallery/data/datasources/gallery_local_data_source.dart';
-import 'package:klik/features/gallery/data/repositories/gallery_repository_impl.dart';
 import 'package:klik/features/gallery/presentation/bloc/gallery_bloc.dart';
 import 'package:klik/features/gallery/presentation/bloc/gallery_event.dart';
 import 'package:klik/features/gallery/presentation/bloc/gallery_state.dart';
@@ -15,26 +9,24 @@ import 'package:klik/features/gallery/presentation/widgets/photo_grid.dart';
 import 'package:klik/features/gallery/presentation/widgets/photo_grid_shimmer.dart';
 
 class GalleryPage extends StatefulWidget {
-  const GalleryPage({super.key});
+  final GalleryBloc galleryBloc;
+
+  const GalleryPage({super.key, required this.galleryBloc});
 
   @override
-  State<GalleryPage> createState() => _GalleryPageState();
+  State<GalleryPage> createState() =>
+      _GalleryPageState(galleryBloc: galleryBloc);
 }
 
 class _GalleryPageState extends State<GalleryPage> {
-  late GalleryBloc _galleryBloc;
+  late final GalleryBloc _galleryBloc;
+
+  _GalleryPageState({required GalleryBloc galleryBloc})
+    : _galleryBloc = galleryBloc;
 
   @override
   void initState() {
     super.initState();
-    final galleryDataSource = GalleryLocalDataSource();
-    final galleryRepository = GalleryRepositoryImpl(
-      localDataSource: galleryDataSource,
-    );
-    _galleryBloc = GalleryBloc(
-      getPhotos: usecase.GetPhotos(galleryRepository),
-      deletePhotos: usecase.DeletePhotos(galleryRepository),
-    );
     _galleryBloc.add(const LoadPhotos());
   }
 
