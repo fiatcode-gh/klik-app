@@ -136,6 +136,24 @@ void main() {
     );
 
     blocTest<GalleryBloc, GalleryState>(
+      'should toggle off a selected photo',
+      build: () => bloc,
+      seed: () => GalleryLoaded(
+        photos: testPhotos,
+        selectedPhotoIds: {testPhotos.first.id},
+        isSelecting: true,
+      ),
+      act: (bloc) => bloc.add(TogglePhotoSelection(testPhotos.first)),
+      expect: () => [
+        GalleryLoaded(
+          photos: testPhotos,
+          selectedPhotoIds: const {},
+          isSelecting: false,
+        ),
+      ],
+    );
+
+    blocTest<GalleryBloc, GalleryState>(
       'should clear selection',
       build: () => bloc,
       seed: () => GalleryLoaded(
