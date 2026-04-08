@@ -91,11 +91,30 @@ class _CameraPageState extends State<CameraPage> {
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 24),
-                    ElevatedButton(
-                      onPressed: () {
-                        _cameraBloc.add(const InitializeCameraEvent());
-                      },
-                      child: const Text('Retry'),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        TextButton(
+                          onPressed: () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Switch to Gallery tab to view photos',
+                                ),
+                                duration: Duration(seconds: 2),
+                              ),
+                            );
+                          },
+                          child: const Text('Go to Gallery'),
+                        ),
+                        const SizedBox(width: 16),
+                        ElevatedButton(
+                          onPressed: () {
+                            _cameraBloc.add(const InitializeCameraEvent());
+                          },
+                          child: const Text('Retry'),
+                        ),
+                      ],
                     ),
                   ],
                 ),
