@@ -10,4 +10,6 @@ abstract class GalleryRepository {
   Future<Either<Failure, Photo>> getPhotoById(String id);
 
   Future<Either<Failure, void>> refreshPhotos();
+
+  Future<Either<Failure, String>> savePhoto(String sourcePath);
 }

@@ -1,10 +1,7 @@
-import 'dart:io';
-
 import 'package:camera/camera.dart';
 import 'package:dartz/dartz.dart';
 import 'package:klik/core/errors/failures.dart';
 import 'package:klik/core/services/permission_service.dart';
-import 'package:klik/core/utils/file_utils.dart';
 import 'package:klik/features/camera/domain/entities/flash_mode.dart' as domain;
 import 'package:klik/features/camera/presentation/camera_controller_provider.dart';
 
@@ -143,16 +140,7 @@ class CameraLocalDataSource implements CameraControllerProvider {
       }
 
       final XFile image = await _controller!.takePicture();
-
-      final String savedPath = await FileUtils.generatePhotoPath();
-
-      await File(image.path).copy(savedPath);
-
-      if (await File(image.path).exists()) {
-        await File(image.path).delete();
-      }
-
-      return Right(savedPath);
+      return Right(image.path);
     } on CameraException catch (e) {
       return Left(
         CameraFailure(message: e.description ?? 'Failed to capture photo'),
