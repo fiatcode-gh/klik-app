@@ -41,6 +41,10 @@ class CameraLocalDataSource {
 
   Future<Either<Failure, void>> initialize() async {
     try {
+      // Dispose any existing controller first
+      await _controller?.dispose();
+      _controller = null;
+
       final hasCameraPermission = await _permissionService
           .requestCameraPermission();
       if (!hasCameraPermission) {
@@ -62,7 +66,7 @@ class CameraLocalDataSource {
 
       _controller = CameraController(
         backCamera,
-        ResolutionPreset.max,
+        ResolutionPreset.medium,
         enableAudio: false,
         imageFormatGroup: ImageFormatGroup.jpeg,
       );
