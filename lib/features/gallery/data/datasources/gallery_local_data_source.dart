@@ -140,8 +140,10 @@ class GalleryLocalDataSource {
 
       int orientation = 1;
       if (data.containsKey('Image Orientation')) {
-        final orientationValue = data['Image Orientation']?.toString() ?? '1';
-        orientation = int.tryParse(orientationValue) ?? 1;
+        final tag = data['Image Orientation'];
+        if (tag != null) {
+          orientation = tag.values.firstAsInt();
+        }
       }
 
       final stat = await file.stat();
@@ -172,14 +174,22 @@ class GalleryLocalDataSource {
 
   int? _extractWidth(Map<String, IfdTag> data) {
     if (data.containsKey('EXIF ImageWidth')) {
-      return int.tryParse(data['EXIF ImageWidth'].toString());
+      final tag = data['EXIF ImageWidth'];
+      if (tag != null) {
+        final value = tag.values.firstAsInt();
+        return value == 0 ? null : value;
+      }
     }
     return null;
   }
 
   int? _extractHeight(Map<String, IfdTag> data) {
     if (data.containsKey('EXIF ImageLength')) {
-      return int.tryParse(data['EXIF ImageLength'].toString());
+      final tag = data['EXIF ImageLength'];
+      if (tag != null) {
+        final value = tag.values.firstAsInt();
+        return value == 0 ? null : value;
+      }
     }
     return null;
   }
