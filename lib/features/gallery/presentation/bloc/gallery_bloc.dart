@@ -100,11 +100,19 @@ class GalleryBloc extends Bloc<GalleryEvent, GalleryState> {
     final currentState = state;
     if (currentState is! GalleryLoaded) return;
 
+    final newSelectedIds = Set<String>.from(currentState.selectedPhotoIds);
     if (currentState.isSelected(event.photo)) {
-      add(DeselectPhoto(event.photo));
+      newSelectedIds.remove(event.photo.id);
     } else {
-      add(SelectPhoto(event.photo));
+      newSelectedIds.add(event.photo.id);
     }
+
+    emit(
+      currentState.copyWith(
+        selectedPhotoIds: newSelectedIds,
+        isSelecting: newSelectedIds.isNotEmpty,
+      ),
+    );
   }
 
   void _onClearSelection(ClearSelection event, Emitter<GalleryState> emit) {
