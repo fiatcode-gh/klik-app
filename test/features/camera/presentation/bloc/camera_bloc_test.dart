@@ -113,7 +113,7 @@ void main() {
     );
 
     blocTest<CameraBloc, CameraState>(
-      'should emit [CameraCapturing, CameraCaptureSuccess] when capture succeeds',
+      'should emit [CameraCapturing, CameraCaptureSuccess, CameraReady] when capture succeeds',
       build: () {
         when(
           () => mockCapturePhoto(),
@@ -128,6 +128,7 @@ void main() {
           photoPath: '/path/to/photo.jpg',
           flashMode: FlashMode.off,
         ),
+        const CameraReady(flashMode: FlashMode.off),
       ],
     );
 
