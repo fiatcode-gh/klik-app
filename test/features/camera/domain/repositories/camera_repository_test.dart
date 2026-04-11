@@ -71,8 +71,9 @@ void main() {
     });
 
     test('isFlashSupported should return Right(true) when supported', () async {
-      when(() => repository.isFlashSupported())
-          .thenAnswer((_) async => const Right(true));
+      when(
+        () => repository.isFlashSupported(),
+      ).thenAnswer((_) async => const Right(true));
 
       final result = await repository.isFlashSupported();
 

@@ -17,8 +17,9 @@ void main() {
   });
 
   test('should save photo through repository', () async {
-    when(() => mockRepository.savePhoto('/tmp/photo.jpg'))
-        .thenAnswer((_) async => const Right('/saved/photo.jpg'));
+    when(
+      () => mockRepository.savePhoto('/tmp/photo.jpg'),
+    ).thenAnswer((_) async => const Right('/saved/photo.jpg'));
 
     final result = await savePhoto('/tmp/photo.jpg');
 
@@ -27,11 +28,15 @@ void main() {
   });
 
   test('should return failure when save fails', () async {
-    when(() => mockRepository.savePhoto('/tmp/photo.jpg'))
-        .thenAnswer((_) async => const Left(StorageFailure(message: 'Save failed')));
+    when(() => mockRepository.savePhoto('/tmp/photo.jpg')).thenAnswer(
+      (_) async => const Left(StorageFailure(message: 'Save failed')),
+    );
 
     final result = await savePhoto('/tmp/photo.jpg');
 
-    expect(result, const Left<Failure, String>(StorageFailure(message: 'Save failed')));
+    expect(
+      result,
+      const Left<Failure, String>(StorageFailure(message: 'Save failed')),
+    );
   });
 }

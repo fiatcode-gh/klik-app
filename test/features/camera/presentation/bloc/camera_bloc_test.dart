@@ -131,9 +131,7 @@ void main() {
     blocTest<CameraBloc, CameraState>(
       'should emit CameraError then CameraReady when flash toggle fails',
       build: () {
-        when(
-          () => mockSetFlashMode(FlashMode.on),
-        ).thenAnswer(
+        when(() => mockSetFlashMode(FlashMode.on)).thenAnswer(
           (_) async =>
               const Left(CameraFailure(message: 'Flash not available')),
         );
@@ -150,10 +148,12 @@ void main() {
     blocTest<CameraBloc, CameraState>(
       'should capture, save to gallery, and return to CameraReady with lastPhotoPath',
       build: () {
-        when(() => mockCapturePhoto())
-            .thenAnswer((_) async => const Right('/tmp/photo.jpg'));
-        when(() => mockSavePhoto('/tmp/photo.jpg'))
-            .thenAnswer((_) async => const Right('/saved/photo.jpg'));
+        when(
+          () => mockCapturePhoto(),
+        ).thenAnswer((_) async => const Right('/tmp/photo.jpg'));
+        when(
+          () => mockSavePhoto('/tmp/photo.jpg'),
+        ).thenAnswer((_) async => const Right('/saved/photo.jpg'));
         return bloc;
       },
       seed: () => const CameraReady(flashMode: FlashMode.off),
@@ -164,7 +164,10 @@ void main() {
           photoPath: '/saved/photo.jpg',
           flashMode: FlashMode.off,
         ),
-        const CameraReady(flashMode: FlashMode.off, lastPhotoPath: '/saved/photo.jpg'),
+        const CameraReady(
+          flashMode: FlashMode.off,
+          lastPhotoPath: '/saved/photo.jpg',
+        ),
       ],
     );
 

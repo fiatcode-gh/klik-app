@@ -49,10 +49,12 @@ class CameraBloc extends Bloc<CameraEvent, CameraState> {
       (failure) => emit(
         CameraError(message: failure.message ?? 'Camera initialization failed'),
       ),
-      (_) => emit(CameraReady(
-        flashMode: FlashMode.off,
-        controller: controllerProvider.controller,
-      )),
+      (_) => emit(
+        CameraReady(
+          flashMode: FlashMode.off,
+          controller: controllerProvider.controller,
+        ),
+      ),
     );
   }
 
@@ -92,17 +94,10 @@ class CameraBloc extends Bloc<CameraEvent, CameraState> {
   ) async {
     final result = await setFlashMode(mode);
 
-    result.fold(
-      (failure) {
-        emit(
-          CameraError(
-            message: failure.message ?? 'Failed to set flash mode',
-          ),
-        );
-        emit(currentState);
-      },
-      (_) => emit(currentState.copyWith(flashMode: mode)),
-    );
+    result.fold((failure) {
+      emit(CameraError(message: failure.message ?? 'Failed to set flash mode'));
+      emit(currentState);
+    }, (_) => emit(currentState.copyWith(flashMode: mode)));
   }
 
   Future<void> _onCapturePhoto(
@@ -112,10 +107,12 @@ class CameraBloc extends Bloc<CameraEvent, CameraState> {
     final currentState = state;
     if (currentState is! CameraReady) return;
 
-    emit(CameraCapturing(
-      flashMode: currentState.flashMode,
-      controller: currentState.controller,
-    ));
+    emit(
+      CameraCapturing(
+        flashMode: currentState.flashMode,
+        controller: currentState.controller,
+      ),
+    );
 
     final captureResult = await capturePhoto();
 
@@ -137,11 +134,13 @@ class CameraBloc extends Bloc<CameraEvent, CameraState> {
                 flashMode: currentState.flashMode,
               ),
             );
-            emit(CameraReady(
-              flashMode: currentState.flashMode,
-              controller: currentState.controller,
-              lastPhotoPath: savedPath,
-            ));
+            emit(
+              CameraReady(
+                flashMode: currentState.flashMode,
+                controller: currentState.controller,
+                lastPhotoPath: savedPath,
+              ),
+            );
           },
         );
       },
