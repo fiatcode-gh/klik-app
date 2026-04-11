@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:klik/core/theme/app_colors.dart';
 import 'package:klik/features/gallery/domain/entities/photo.dart';
@@ -28,8 +29,8 @@ class PhotoGridItem extends StatelessWidget {
         children: [
           Container(
             color: AppColors.surfaceVariant,
-            child: Image.network(
-              photo.path,
+            child: Image.file(
+              File(photo.path),
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) {
                 return const Icon(

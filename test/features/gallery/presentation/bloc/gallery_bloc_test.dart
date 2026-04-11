@@ -201,5 +201,34 @@ void main() {
       act: (bloc) => bloc.add(ViewPhoto(photo: testPhotos.first, index: 0)),
       expect: () => [PhotoViewing(photos: testPhotos, currentIndex: 0)],
     );
+
+    blocTest<GalleryBloc, GalleryState>(
+      'should emit GalleryLoaded with cleared selection when ClosePhotoViewer from PhotoViewing',
+      build: () => bloc,
+      seed: () => GalleryLoaded(
+        photos: testPhotos,
+        selectedPhotoIds: {testPhotos.first.id, testPhotos.last.id},
+        isSelecting: true,
+      ),
+      act: (bloc) => bloc
+        ..add(ViewPhoto(photo: testPhotos.first, index: 0))
+        ..add(const ClosePhotoViewer()),
+      expect: () => [
+        PhotoViewing(photos: testPhotos, currentIndex: 0),
+        GalleryLoaded(
+          photos: testPhotos,
+          selectedPhotoIds: const {},
+          isSelecting: false,
+        ),
+      ],
+    );
+
+    blocTest<GalleryBloc, GalleryState>(
+      'should not emit when ClosePhotoViewer added in non-PhotoViewing state',
+      build: () => bloc,
+      seed: () => GalleryLoaded(photos: testPhotos),
+      act: (bloc) => bloc.add(const ClosePhotoViewer()),
+      expect: () => [],
+    );
   });
 }

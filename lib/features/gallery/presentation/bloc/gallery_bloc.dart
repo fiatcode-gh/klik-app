@@ -18,6 +18,7 @@ class GalleryBloc extends Bloc<GalleryEvent, GalleryState> {
     on<ClearSelection>(_onClearSelection);
     on<DeleteSelectedPhotos>(_onDeleteSelectedPhotos);
     on<ViewPhoto>(_onViewPhoto);
+    on<ClosePhotoViewer>(_onClosePhotoViewer);
   }
 
   Future<void> _onLoadPhotos(
@@ -156,5 +157,18 @@ class GalleryBloc extends Bloc<GalleryEvent, GalleryState> {
     if (currentState is! GalleryLoaded) return;
 
     emit(PhotoViewing(photos: currentState.photos, currentIndex: event.index));
+  }
+
+  void _onClosePhotoViewer(ClosePhotoViewer event, Emitter<GalleryState> emit) {
+    final currentState = state;
+    if (currentState is! PhotoViewing) return;
+
+    emit(
+      GalleryLoaded(
+        photos: currentState.photos,
+        selectedPhotoIds: const {},
+        isSelecting: false,
+      ),
+    );
   }
 }

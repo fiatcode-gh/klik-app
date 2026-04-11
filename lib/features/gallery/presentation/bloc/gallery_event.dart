@@ -60,3 +60,7 @@ class ViewPhoto extends GalleryEvent {
   @override
   List<Object?> get props => [photo, index];
 }
+
+class ClosePhotoViewer extends GalleryEvent {
+  const ClosePhotoViewer();
+}
