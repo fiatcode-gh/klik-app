@@ -48,30 +48,36 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
   Widget build(BuildContext context) {
     return BlocProvider.value(
       value: widget.galleryBloc,
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: _buildAppBar(context),
-        body: BlocBuilder<GalleryBloc, GalleryState>(
-          builder: (context, state) {
-            if (state is! PhotoViewing) {
-              return const Center(child: Text('No photo selected'));
-            }
+      child: WillPopScope(
+        onWillPop: () async {
+          widget.galleryBloc.add(const ClosePhotoViewer());
+          return true;
+        },
+        child: Scaffold(
+          backgroundColor: AppColors.background,
+          appBar: _buildAppBar(context),
+          body: BlocBuilder<GalleryBloc, GalleryState>(
+            builder: (context, state) {
+              if (state is! PhotoViewing) {
+                return const Center(child: Text('No photo selected'));
+              }
 
-            return PageView.builder(
-              controller: _pageController,
-              itemCount: state.photos.length,
-              onPageChanged: (index) {
-                widget.galleryBloc.add(
-                  ViewPhoto(photo: state.photos[index], index: index),
-                );
-              },
-              itemBuilder: (context, index) {
-                return PhotoViewerItem(photo: state.photos[index]);
-              },
-            );
-          },
+              return PageView.builder(
+                controller: _pageController,
+                itemCount: state.photos.length,
+                onPageChanged: (index) {
+                  widget.galleryBloc.add(
+                    ViewPhoto(photo: state.photos[index], index: index),
+                  );
+                },
+                itemBuilder: (context, index) {
+                  return PhotoViewerItem(photo: state.photos[index]);
+                },
+              );
+            },
+          ),
+          bottomNavigationBar: _buildBottomBar(context),
         ),
-        bottomNavigationBar: _buildBottomBar(context),
       ),
     );
   }
