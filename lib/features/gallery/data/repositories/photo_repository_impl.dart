@@ -27,7 +27,10 @@ class PhotoRepositoryImpl implements PhotoRepository {
       }
 
       final result = await SharePlus.instance.share(
-        ShareParams(files: [XFile(photoPath)], subject: AppConstants.shareSubject),
+        ShareParams(
+          files: [XFile(photoPath)],
+          subject: AppConstants.shareSubject,
+        ),
       );
 
       if (result.status == ShareResultStatus.success ||
