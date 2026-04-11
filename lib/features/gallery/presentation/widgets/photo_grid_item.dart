@@ -1,9 +1,10 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:klik/core/theme/app_colors.dart';
 import 'package:klik/features/gallery/domain/entities/photo.dart';
+import 'package:photo_manager/photo_manager.dart';
+import 'package:photo_manager_image_provider/photo_manager_image_provider.dart';
 
-class PhotoGridItem extends StatelessWidget {
+class PhotoGridItem extends StatefulWidget {
   final Photo photo;
   final bool isSelected;
   final bool isSelecting;
@@ -20,27 +21,39 @@ class PhotoGridItem extends StatelessWidget {
   });
 
   @override
+  State<PhotoGridItem> createState() => _PhotoGridItemState();
+}
+
+class _PhotoGridItemState extends State<PhotoGridItem> {
+  AssetEntity? _assetEntity;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAssetEntity();
+  }
+
+  Future<void> _loadAssetEntity() async {
+    final entity = await AssetEntity.fromId(widget.photo.id);
+    if (mounted) {
+      setState(() {
+        _assetEntity = entity;
+        _isLoading = false;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: onTap,
-      onLongPress: onLongPress,
+      onTap: widget.onTap,
+      onLongPress: widget.onLongPress,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Container(
-            color: AppColors.surfaceVariant,
-            child: Image.file(
-              File(photo.path),
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return const Icon(
-                  Icons.broken_image,
-                  color: AppColors.onSurfaceVariant,
-                );
-              },
-            ),
-          ),
-          if (isSelecting && isSelected)
+          Container(color: AppColors.surfaceVariant, child: _buildImage()),
+          if (widget.isSelecting && widget.isSelected)
             Container(
               color: AppColors.selectionHighlight,
               child: const Icon(
@@ -51,6 +64,25 @@ class PhotoGridItem extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+
+  Widget _buildImage() {
+    if (_isLoading || _assetEntity == null) {
+      return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+    }
+
+    return AssetEntityImage(
+      _assetEntity!,
+      isOriginal: false,
+      thumbnailSize: const ThumbnailSize(200, 200),
+      fit: BoxFit.cover,
+      errorBuilder: (context, error, stackTrace) {
+        return const Icon(
+          Icons.broken_image,
+          color: AppColors.onSurfaceVariant,
+        );
+      },
     );
   }
 }

@@ -6,13 +6,13 @@ import 'package:klik/core/constants/app_constants.dart';
 import 'package:klik/core/errors/failures.dart';
 import 'package:klik/features/gallery/domain/entities/photo.dart';
 import 'package:klik/features/gallery/domain/entities/photo_metadata.dart';
+import 'package:klik/features/gallery/domain/utils/photo_sort_utils.dart';
 
 class GalleryLocalDataSource {
-
   Future<Either<Failure, List<Photo>>> getPhotos() async {
     try {
       final PermissionState ps = await PhotoManager.requestPermissionExtend();
-      if (!ps.isAuth) {
+      if (!ps.hasAccess) {
         return const Left(PermissionFailure(message: 'Permission denied'));
       }
 
@@ -57,7 +57,8 @@ class GalleryLocalDataSource {
         photos.add(photo);
       }
 
-      return Right(photos);
+      // Sort by creation date descending (newest first)
+      return Right(sortPhotosByDateDescending(photos));
     } catch (e) {
       return Left(StorageFailure(message: e.toString()));
     }
@@ -102,10 +103,23 @@ class GalleryLocalDataSource {
 
   Future<Either<Failure, String>> savePhoto(String sourcePath) async {
     try {
-      final fileName = sourcePath.split('/').last;
+      final PermissionState ps = await PhotoManager.requestPermissionExtend();
+      if (!ps.hasAccess) {
+        return const Left(
+          PermissionFailure(message: 'Storage permission denied'),
+        );
+      }
+
+      final timestamp = DateTime.now()
+          .toIso8601String()
+          .replaceAll(':', '-')
+          .replaceAll('.', '-');
+      final fileName = '${AppConstants.photoFilePrefix}_$timestamp.jpg';
+
       final AssetEntity? entity = await PhotoManager.editor.saveImageWithPath(
         sourcePath,
         title: fileName,
+        relativePath: 'DCIM/${AppConstants.albumName}',
       );
 
       if (entity == null) {
