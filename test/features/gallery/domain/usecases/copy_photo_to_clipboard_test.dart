@@ -1,4 +1,4 @@
-import 'package:dartz/dartz.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:klik/core/errors/failures.dart';
 import 'package:klik/features/gallery/domain/repositories/photo_repository.dart';
@@ -20,11 +20,11 @@ void main() {
     test('should copy photo to clipboard through repository', () async {
       when(
         () => mockRepository.copyToClipboard('/path/to/photo.jpg'),
-      ).thenAnswer((_) async => const Right(null));
+      ).thenAnswer((_) async => Either.right(null));
 
       final result = await usecase('/path/to/photo.jpg');
 
-      expect(result, const Right<Failure, void>(null));
+      expect(result, Either.right(null));
       verify(
         () => mockRepository.copyToClipboard('/path/to/photo.jpg'),
       ).called(1);
@@ -36,16 +36,14 @@ void main() {
         () => mockRepository.copyToClipboard('/path/to/photo.jpg'),
       ).thenAnswer(
         (_) async =>
-            const Left(StorageFailure(message: 'Failed to copy to clipboard')),
+            Either.left(StorageFailure(message: 'Failed to copy to clipboard')),
       );
 
       final result = await usecase('/path/to/photo.jpg');
 
       expect(
         result,
-        const Left<Failure, void>(
-          StorageFailure(message: 'Failed to copy to clipboard'),
-        ),
+        Either.left(StorageFailure(message: 'Failed to copy to clipboard')),
       );
       verify(
         () => mockRepository.copyToClipboard('/path/to/photo.jpg'),

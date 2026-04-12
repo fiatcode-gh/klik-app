@@ -1,4 +1,4 @@
-import 'package:dartz/dartz.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:klik/core/errors/failures.dart';
 import 'package:klik/features/camera/domain/repositories/camera_repository.dart';
@@ -21,26 +21,23 @@ void main() {
       const testPath = '/path/to/photo.jpg';
       when(
         () => mockRepository.capturePhoto(),
-      ).thenAnswer((_) async => const Right(testPath));
+      ).thenAnswer((_) async => Either.right(testPath));
 
       final result = await usecase();
 
-      expect(result, const Right<Failure, String>(testPath));
+      expect(result, Either.right(testPath));
       verify(() => mockRepository.capturePhoto()).called(1);
       verifyNoMoreInteractions(mockRepository);
     });
 
     test('should return CameraFailure when capture fails', () async {
       when(() => mockRepository.capturePhoto()).thenAnswer(
-        (_) async => const Left(CameraFailure(message: 'Capture failed')),
+        (_) async => Either.left(CameraFailure(message: 'Capture failed')),
       );
 
       final result = await usecase();
 
-      expect(
-        result,
-        const Left<Failure, String>(CameraFailure(message: 'Capture failed')),
-      );
+      expect(result, Either.left(CameraFailure(message: 'Capture failed')));
       verify(() => mockRepository.capturePhoto()).called(1);
     });
   });

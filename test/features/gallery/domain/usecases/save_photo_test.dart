@@ -1,4 +1,4 @@
-import 'package:dartz/dartz.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:klik/core/errors/failures.dart';
 import 'package:klik/features/gallery/domain/repositories/gallery_repository.dart';
@@ -19,24 +19,21 @@ void main() {
   test('should save photo through repository', () async {
     when(
       () => mockRepository.savePhoto('/tmp/photo.jpg'),
-    ).thenAnswer((_) async => const Right('/saved/photo.jpg'));
+    ).thenAnswer((_) async => Either.right('/saved/photo.jpg'));
 
     final result = await savePhoto('/tmp/photo.jpg');
 
-    expect(result, const Right<Failure, String>('/saved/photo.jpg'));
+    expect(result, Either.right('/saved/photo.jpg'));
     verify(() => mockRepository.savePhoto('/tmp/photo.jpg')).called(1);
   });
 
   test('should return failure when save fails', () async {
     when(() => mockRepository.savePhoto('/tmp/photo.jpg')).thenAnswer(
-      (_) async => const Left(StorageFailure(message: 'Save failed')),
+      (_) async => Either.left(StorageFailure(message: 'Save failed')),
     );
 
     final result = await savePhoto('/tmp/photo.jpg');
 
-    expect(
-      result,
-      const Left<Failure, String>(StorageFailure(message: 'Save failed')),
-    );
+    expect(result, Either.left(StorageFailure(message: 'Save failed')));
   });
 }

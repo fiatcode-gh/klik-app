@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:dartz/dartz.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:klik/core/constants/app_constants.dart';

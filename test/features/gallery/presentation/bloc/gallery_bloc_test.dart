@@ -1,5 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:dartz/dartz.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:klik/core/errors/failures.dart';
 import 'package:klik/features/gallery/domain/entities/photo.dart';
@@ -57,7 +57,9 @@ void main() {
     blocTest<GalleryBloc, GalleryState>(
       'should emit [GalleryLoading, GalleryLoaded] when LoadPhotos succeeds',
       build: () {
-        when(() => mockGetPhotos()).thenAnswer((_) async => Right(testPhotos));
+        when(
+          () => mockGetPhotos(),
+        ).thenAnswer((_) async => Either.right(testPhotos));
         return bloc;
       },
       act: (bloc) => bloc.add(const LoadPhotos()),
@@ -72,7 +74,7 @@ void main() {
       build: () {
         when(() => mockGetPhotos()).thenAnswer(
           (_) async =>
-              const Left(StorageFailure(message: 'Failed to load photos')),
+              Either.left(StorageFailure(message: 'Failed to load photos')),
         );
         return bloc;
       },
@@ -86,7 +88,9 @@ void main() {
     blocTest<GalleryBloc, GalleryState>(
       'should select photo when SelectPhoto is added',
       build: () {
-        when(() => mockGetPhotos()).thenAnswer((_) async => Right(testPhotos));
+        when(
+          () => mockGetPhotos(),
+        ).thenAnswer((_) async => Either.right(testPhotos));
         return bloc;
       },
       seed: () => GalleryLoaded(photos: testPhotos),
@@ -121,7 +125,9 @@ void main() {
     blocTest<GalleryBloc, GalleryState>(
       'should toggle photo selection',
       build: () {
-        when(() => mockGetPhotos()).thenAnswer((_) async => Right(testPhotos));
+        when(
+          () => mockGetPhotos(),
+        ).thenAnswer((_) async => Either.right(testPhotos));
         return bloc;
       },
       seed: () => GalleryLoaded(photos: testPhotos),
@@ -176,10 +182,10 @@ void main() {
       build: () {
         when(
           () => mockDeletePhotos(['photo1']),
-        ).thenAnswer((_) async => const Right(null));
+        ).thenAnswer((_) async => Either.right(null));
         when(
           () => mockGetPhotos(),
-        ).thenAnswer((_) async => Right([testPhotos.last]));
+        ).thenAnswer((_) async => Either.right([testPhotos.last]));
         return bloc;
       },
       seed: () => GalleryLoaded(

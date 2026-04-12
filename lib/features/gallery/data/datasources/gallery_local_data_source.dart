@@ -1,5 +1,5 @@
 import 'dart:io';
-import 'package:dartz/dartz.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:exif/exif.dart';
 import 'package:klik/core/constants/app_constants.dart';
@@ -13,7 +13,7 @@ class GalleryLocalDataSource {
     try {
       final PermissionState ps = await PhotoManager.requestPermissionExtend();
       if (!ps.hasAccess) {
-        return const Left(PermissionFailure(message: 'Permission denied'));
+        return Either.left(PermissionFailure(message: 'Permission denied'));
       }
 
       final List<AssetPathEntity> albums = await PhotoManager.getAssetPathList(
@@ -30,7 +30,7 @@ class GalleryLocalDataSource {
       }
 
       if (klikAlbum == null) {
-        return const Right([]);
+        return Either.right([]);
       }
 
       final List<AssetEntity> assets = await klikAlbum.getAssetListRange(
@@ -57,19 +57,18 @@ class GalleryLocalDataSource {
         photos.add(photo);
       }
 
-      // Sort by creation date descending (newest first)
-      return Right(sortPhotosByDateDescending(photos));
+      return Either.right(sortPhotosByDateDescending(photos));
     } catch (e) {
-      return Left(StorageFailure(message: e.toString()));
+      return Either.left(StorageFailure(message: e.toString()));
     }
   }
 
   Future<Either<Failure, void>> deletePhotos(List<String> photoIds) async {
     try {
       await PhotoManager.editor.deleteWithIds(photoIds);
-      return const Right(null);
+      return Either.right(null);
     } catch (e) {
-      return Left(StorageFailure(message: e.toString()));
+      return Either.left(StorageFailure(message: e.toString()));
     }
   }
 
@@ -78,12 +77,14 @@ class GalleryLocalDataSource {
       final AssetEntity? asset = await AssetEntity.fromId(id);
 
       if (asset == null) {
-        return const Left(StorageFailure(message: 'Photo not found'));
+        return Either.left(StorageFailure(message: 'Photo not found'));
       }
 
       final file = await asset.file;
       if (file == null) {
-        return const Left(StorageFailure(message: 'Photo file not accessible'));
+        return Either.left(
+          StorageFailure(message: 'Photo file not accessible'),
+        );
       }
 
       final Photo photo = Photo(
@@ -95,9 +96,9 @@ class GalleryLocalDataSource {
         orientation: _getOrientationFromWidthHeight(asset.width, asset.height),
       );
 
-      return Right(photo);
+      return Either.right(photo);
     } catch (e) {
-      return Left(StorageFailure(message: e.toString()));
+      return Either.left(StorageFailure(message: e.toString()));
     }
   }
 
@@ -105,7 +106,7 @@ class GalleryLocalDataSource {
     try {
       final PermissionState ps = await PhotoManager.requestPermissionExtend();
       if (!ps.hasAccess) {
-        return const Left(
+        return Either.left(
           PermissionFailure(message: 'Storage permission denied'),
         );
       }
@@ -123,22 +124,22 @@ class GalleryLocalDataSource {
       );
 
       if (entity == null) {
-        return const Left(StorageFailure(message: 'Failed to save photo'));
+        return Either.left(StorageFailure(message: 'Failed to save photo'));
       }
 
       final file = await entity.file;
-      return Right(file?.path ?? '');
+      return Either.right(file?.path ?? '');
     } catch (e) {
-      return Left(StorageFailure(message: e.toString()));
+      return Either.left(StorageFailure(message: e.toString()));
     }
   }
 
   Future<Either<Failure, void>> refreshPhotos() async {
     try {
       await PhotoManager.requestPermissionExtend();
-      return const Right(null);
+      return Either.right(null);
     } catch (e) {
-      return Left(StorageFailure(message: e.toString()));
+      return Either.left(StorageFailure(message: e.toString()));
     }
   }
 
@@ -146,7 +147,7 @@ class GalleryLocalDataSource {
     try {
       final file = File(photoPath);
       if (!await file.exists()) {
-        return const Left(StorageFailure(message: 'Photo not found'));
+        return Either.left(StorageFailure(message: 'Photo not found'));
       }
 
       final bytes = await file.readAsBytes();
@@ -171,9 +172,9 @@ class GalleryLocalDataSource {
         orientation: orientation,
       );
 
-      return Right(metadata);
+      return Either.right(metadata);
     } catch (e) {
-      return Left(StorageFailure(message: e.toString()));
+      return Either.left(StorageFailure(message: e.toString()));
     }
   }
 
