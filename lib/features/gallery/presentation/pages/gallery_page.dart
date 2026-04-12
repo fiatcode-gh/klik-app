@@ -43,6 +43,8 @@ class _GalleryPageState extends State<GalleryPage> {
         backgroundColor: AppColors.background,
         appBar: _buildAppBar(),
         body: BlocConsumer<GalleryBloc, GalleryState>(
+          listenWhen: (previous, current) =>
+              current is PhotoViewing && previous is! PhotoViewing,
           listener: (context, state) {
             if (state is GalleryError) {
               ScaffoldMessenger.of(context).showSnackBar(
