@@ -11,8 +11,8 @@ class CameraLocalDataSource implements CameraControllerProvider {
   bool _isFlashSupported = false;
   final PermissionService _permissionService;
 
-  CameraLocalDataSource({PermissionService? permissionService})
-    : _permissionService = permissionService ?? PermissionService();
+  CameraLocalDataSource({required PermissionService permissionService})
+    : _permissionService = permissionService;
 
   @override
   CameraController? get controller => _controller;
