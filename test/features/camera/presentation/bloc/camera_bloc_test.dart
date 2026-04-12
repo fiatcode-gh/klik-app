@@ -3,6 +3,7 @@ import 'package:fpdart/fpdart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:klik/core/errors/failures.dart';
 import 'package:klik/features/camera/domain/entities/flash_mode.dart';
+import 'package:klik/features/camera/domain/repositories/camera_repository.dart';
 import 'package:klik/features/camera/domain/usecases/capture_photo.dart'
     as usecase;
 import 'package:klik/features/camera/domain/usecases/initialize_camera.dart'
@@ -32,6 +33,8 @@ class MockSavePhoto extends Mock implements usecase.SavePhoto {}
 class MockCameraControllerProvider extends Mock
     implements CameraControllerProvider {}
 
+class MockCameraRepository extends Mock implements CameraRepository {}
+
 void main() {
   late CameraBloc bloc;
   late MockInitializeCamera mockInitializeCamera;
@@ -40,6 +43,7 @@ void main() {
   late MockDisposeCamera mockDisposeCamera;
   late MockSavePhoto mockSavePhoto;
   late MockCameraControllerProvider mockControllerProvider;
+  late MockCameraRepository mockCameraRepository;
 
   setUp(() {
     mockInitializeCamera = MockInitializeCamera();
@@ -48,6 +52,7 @@ void main() {
     mockDisposeCamera = MockDisposeCamera();
     mockSavePhoto = MockSavePhoto();
     mockControllerProvider = MockCameraControllerProvider();
+    mockCameraRepository = MockCameraRepository();
     when(() => mockControllerProvider.controller).thenReturn(null);
     bloc = CameraBloc(
       initializeCamera: mockInitializeCamera,
@@ -56,6 +61,7 @@ void main() {
       disposeCamera: mockDisposeCamera,
       savePhoto: mockSavePhoto,
       controllerProvider: mockControllerProvider,
+      cameraRepository: mockCameraRepository,
     );
   });
 
@@ -65,20 +71,24 @@ void main() {
 
   group('CameraBloc', () {
     blocTest<CameraBloc, CameraState>(
-      'should emit [CameraInitializing, CameraReady] when initialization succeeds',
+      'should emit [CameraInitializing, CameraReady] with flash support when initialization succeeds',
       build: () {
         when(
           () => mockInitializeCamera(),
         ).thenAnswer((_) async => Either.right(null));
+        when(
+          () => mockCameraRepository.isFlashSupported(),
+        ).thenAnswer((_) async => Either.right(true));
         return bloc;
       },
       act: (bloc) => bloc.add(const InitializeCameraEvent()),
       expect: () => [
         const CameraInitializing(),
-        const CameraReady(flashMode: FlashMode.off),
+        const CameraReady(flashMode: FlashMode.off, isFlashSupported: true),
       ],
       verify: (_) {
         verify(() => mockInitializeCamera()).called(1);
+        verify(() => mockCameraRepository.isFlashSupported()).called(1);
       },
     );
 
@@ -99,19 +109,44 @@ void main() {
     );
 
     blocTest<CameraBloc, CameraState>(
+      'should emit CameraReady with isFlashSupported=false when flash not supported',
+      build: () {
+        when(
+          () => mockInitializeCamera(),
+        ).thenAnswer((_) async => Either.right(null));
+        when(
+          () => mockCameraRepository.isFlashSupported(),
+        ).thenAnswer((_) async => Either.right(false));
+        return bloc;
+      },
+      seed: () => const CameraInitial(),
+      act: (bloc) => bloc.add(const InitializeCameraEvent()),
+      expect: () => [
+        const CameraInitializing(),
+        const CameraReady(flashMode: FlashMode.off, isFlashSupported: false),
+      ],
+    );
+
+    blocTest<CameraBloc, CameraState>(
       'should toggle flash mode from off to on',
       build: () {
         when(
           () => mockInitializeCamera(),
         ).thenAnswer((_) async => Either.right(null));
         when(
+          () => mockCameraRepository.isFlashSupported(),
+        ).thenAnswer((_) async => Either.right(true));
+        when(
           () => mockSetFlashMode(FlashMode.on),
         ).thenAnswer((_) async => Either.right(null));
         return bloc;
       },
-      seed: () => const CameraReady(flashMode: FlashMode.off),
+      seed: () =>
+          const CameraReady(flashMode: FlashMode.off, isFlashSupported: true),
       act: (bloc) => bloc.add(const ToggleFlashEvent()),
-      expect: () => [const CameraReady(flashMode: FlashMode.on)],
+      expect: () => [
+        const CameraReady(flashMode: FlashMode.on, isFlashSupported: true),
+      ],
     );
 
     blocTest<CameraBloc, CameraState>(
@@ -122,9 +157,12 @@ void main() {
         ).thenAnswer((_) async => Either.right(null));
         return bloc;
       },
-      seed: () => const CameraReady(flashMode: FlashMode.on),
+      seed: () =>
+          const CameraReady(flashMode: FlashMode.on, isFlashSupported: true),
       act: (bloc) => bloc.add(const ToggleFlashEvent()),
-      expect: () => [const CameraReady(flashMode: FlashMode.auto)],
+      expect: () => [
+        const CameraReady(flashMode: FlashMode.auto, isFlashSupported: true),
+      ],
     );
 
     blocTest<CameraBloc, CameraState>(
@@ -136,17 +174,24 @@ void main() {
         );
         return bloc;
       },
-      seed: () => const CameraReady(flashMode: FlashMode.off),
+      seed: () =>
+          const CameraReady(flashMode: FlashMode.off, isFlashSupported: true),
       act: (bloc) => bloc.add(const ToggleFlashEvent()),
       expect: () => [
         const CameraError(message: 'Flash not available'),
-        const CameraReady(flashMode: FlashMode.off),
+        const CameraReady(flashMode: FlashMode.off, isFlashSupported: true),
       ],
     );
 
     blocTest<CameraBloc, CameraState>(
       'should capture, save to gallery, and return to CameraReady with lastPhotoPath',
       build: () {
+        when(
+          () => mockInitializeCamera(),
+        ).thenAnswer((_) async => Either.right(null));
+        when(
+          () => mockCameraRepository.isFlashSupported(),
+        ).thenAnswer((_) async => Either.right(true));
         when(
           () => mockCapturePhoto(),
         ).thenAnswer((_) async => Either.right('/tmp/photo.jpg'));
@@ -155,7 +200,8 @@ void main() {
         ).thenAnswer((_) async => Either.right('/saved/photo.jpg'));
         return bloc;
       },
-      seed: () => const CameraReady(flashMode: FlashMode.off),
+      seed: () =>
+          const CameraReady(flashMode: FlashMode.off, isFlashSupported: true),
       act: (bloc) => bloc.add(const CapturePhotoEvent()),
       expect: () => [
         const CameraCapturing(flashMode: FlashMode.off),
@@ -166,6 +212,7 @@ void main() {
         const CameraReady(
           flashMode: FlashMode.off,
           lastPhotoPath: '/saved/photo.jpg',
+          isFlashSupported: true,
         ),
       ],
     );
@@ -173,12 +220,19 @@ void main() {
     blocTest<CameraBloc, CameraState>(
       'should emit [CameraCapturing, CameraError] when capture fails',
       build: () {
+        when(
+          () => mockInitializeCamera(),
+        ).thenAnswer((_) async => Either.right(null));
+        when(
+          () => mockCameraRepository.isFlashSupported(),
+        ).thenAnswer((_) async => Either.right(true));
         when(() => mockCapturePhoto()).thenAnswer(
           (_) async => Either.left(CameraFailure(message: 'Capture failed')),
         );
         return bloc;
       },
-      seed: () => const CameraReady(flashMode: FlashMode.off),
+      seed: () =>
+          const CameraReady(flashMode: FlashMode.off, isFlashSupported: true),
       act: (bloc) => bloc.add(const CapturePhotoEvent()),
       expect: () => [
         const CameraCapturing(flashMode: FlashMode.off),

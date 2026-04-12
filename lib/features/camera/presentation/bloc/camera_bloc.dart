@@ -1,5 +1,6 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:klik/features/camera/domain/entities/flash_mode.dart';
+import 'package:klik/features/camera/domain/repositories/camera_repository.dart';
 import 'package:klik/features/camera/domain/usecases/initialize_camera.dart'
     as usecase;
 import 'package:klik/features/camera/domain/usecases/capture_photo.dart'
@@ -21,6 +22,7 @@ class CameraBloc extends Bloc<CameraEvent, CameraState> {
   final usecase.DisposeCamera disposeCamera;
   final usecase.SavePhoto savePhoto;
   final CameraControllerProvider controllerProvider;
+  final CameraRepository cameraRepository;
 
   CameraBloc({
     required this.initializeCamera,
@@ -29,6 +31,7 @@ class CameraBloc extends Bloc<CameraEvent, CameraState> {
     required this.disposeCamera,
     required this.savePhoto,
     required this.controllerProvider,
+    required this.cameraRepository,
   }) : super(const CameraInitial()) {
     on<InitializeCameraEvent>(_onInitializeCamera);
     on<DisposeCameraEvent>(_onDisposeCamera);
@@ -45,15 +48,24 @@ class CameraBloc extends Bloc<CameraEvent, CameraState> {
 
     final result = await initializeCamera();
 
-    result.fold(
-      (failure) => emit(
+    // Extract failure from Either if present
+    final failure = result.fold((l) => l, (r) => null);
+    if (failure != null) {
+      emit(
         CameraError(message: failure.message ?? 'Camera initialization failed'),
-      ),
-      (_) => emit(
-        CameraReady(
-          flashMode: FlashMode.off,
-          controller: controllerProvider.controller,
-        ),
+      );
+      return;
+    }
+
+    // Check if flash is supported
+    final flashSupportedResult = await cameraRepository.isFlashSupported();
+    final isFlashSupported = flashSupportedResult.getOrElse((_) => false);
+
+    emit(
+      CameraReady(
+        flashMode: FlashMode.off,
+        controller: controllerProvider.controller,
+        isFlashSupported: isFlashSupported,
       ),
     );
   }

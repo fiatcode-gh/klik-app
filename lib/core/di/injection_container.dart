@@ -1,4 +1,5 @@
 import 'package:get_it/get_it.dart';
+import 'package:klik/core/services/permission_service.dart';
 import 'package:klik/features/camera/data/datasources/camera_local_data_source.dart';
 import 'package:klik/features/camera/data/repositories/camera_repository_impl.dart';
 import 'package:klik/features/camera/domain/repositories/camera_repository.dart';
@@ -24,11 +25,14 @@ import 'package:klik/features/gallery/presentation/bloc/gallery_bloc.dart';
 final sl = GetIt.instance;
 
 void initDependencies() {
+  // === Core Services ===
+  sl.registerLazySingleton<PermissionService>(() => PermissionService());
+
   // === Camera Feature ===
 
   // Data sources
   sl.registerLazySingleton<CameraLocalDataSource>(
-    () => CameraLocalDataSource(),
+    () => CameraLocalDataSource(permissionService: sl<PermissionService>()),
   );
 
   // Expose same instance as CameraControllerProvider
@@ -56,6 +60,7 @@ void initDependencies() {
       disposeCamera: sl<DisposeCamera>(),
       controllerProvider: sl<CameraControllerProvider>(),
       savePhoto: sl<SavePhoto>(),
+      cameraRepository: sl<CameraRepository>(),
     ),
   );
 
