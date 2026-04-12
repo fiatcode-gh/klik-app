@@ -2,61 +2,137 @@
 
 ## Project Context
 
-- **Stack:** Flutter · BLoC · Clean Architecture · DDD
+- **Stack:** Flutter · BLoC · Clean Architecture · DDD · GetIt
+- **Flutter/Dart:** 3.41.6 / 3.11.4 (stable)
 - **Test runner:** `flutter test`
-- **Commit convention:** Conventional Commits (`feat:`, `fix:`, `refactor:`, etc.)
+- **Commit convention:** Conventional Commits (`feat:`, `fix:`, `refactor:`, `chore:`)
 
 ---
 
-## Workflow: Clarify → Design → Plan → Implement
+## Architecture
 
-Follow this order for any non-trivial change. Never write code before design is approved.
-"Non-trivial" means: new feature, new layer/module, API contract change, or anything with unclear scope.
-For genuine one-liners (typo fix, rename, obvious config tweak), skip straight to implement.
+Feature-based Clean Architecture. Each feature (e.g., `camera`, `gallery`) has three layers:
 
----
+```
+lib/features/<feature>/
+  ├── data/          # Data sources, repository implementations, models
+  ├── domain/        # Entities, repositories (abstract), use cases
+  └── presentation/  # BLoCs, events, states, pages, widgets
+```
 
-### Clarify
+Core shared code lives in `lib/core/` (theme, errors, DI, utils, services).
 
-- Ask one question at a time. Prefer multiple-choice over open-ended.
-- Read any shared files before asking questions they already answer.
-- Goal: understand purpose, constraints, and what "done" looks like.
+**Dependency injection:** GetIt singleton `sl` initialized in `main.dart` via `initDependencies()` (defined in `lib/core/di/injection_container.dart`). All dependencies are registered as lazy singletons.
 
----
+**Error handling:** Use `dartz` `Either<Failure, T>`. Custom failures in `lib/core/errors/failures.dart`. Repository and use case methods return `Either`; BLoCs pattern-match on `fold`.
 
-### Design
-
-- Propose 2–3 approaches with honest trade-offs. Lead with your recommendation.
-- Present in sections — get confirmation on each before continuing.
-- Apply YAGNI: cut anything not needed for this change.
-- End with a written design summary before moving on.
+**State management:** BLoC. Events and states are immutable `Equatable` classes. BLoC files follow naming: `<feature>_bloc.dart`, `<feature>_event.dart`, `<feature>_state.dart`.
 
 ---
 
-### Plan
+## Key Commands
 
-Break the approved design into tasks. Each task:
+| Task | Command |
+|------|---------|
+| Run all tests | `flutter test` |
+| Run single test | `flutter test test/features/camera/presentation/bloc/camera_bloc_test.dart` |
+| Run test by name | `flutter test --name "should emit"` |
+| Run with coverage | `flutter test --coverage` |
+| Analyze code | `flutter analyze` |
+| Format code | `dart format .` |
+| Get packages | `flutter pub get` |
+| Upgrade packages | `flutter pub upgrade` |
+| Run app (Android) | `flutter run -d android` |
+| Run app (web) | `flutter run -d chrome` |
 
-- 2–5 min of work
-- Named files to create or modify (exact paths)
-- TDD order: failing test → confirm fail → implement → confirm pass → commit
-- Commit message per task: `type(scope): description`
-
-No need for full code in the plan — enough detail to be unambiguous.
-
----
-
-### Implement
-
-- Work one task at a time. Confirm completion before the next.
-- Write complete, working code — no placeholders, no "add X here".
-- DRY and YAGNI throughout.
+**Note:** Tests are plain unit/widget tests; no integration_test package is used.
 
 ---
 
-## Key Rules
+## Testing Conventions
 
-- One question at a time — always.
-- No code before design approval — always, even for "simple" things. Simple tasks just have short designs.
-- Tests first — never skip the red/green cycle.
-- Commit every task — small, clean history.
+- **Test structure mirrors lib:** `test/features/<feature>/...` matches `lib/features/<feature>/...`
+- **BLoC tests:** Use `bloc_test` package with `blocTest` helper. Mock dependencies with `mocktail`. Register mocks in `setUp`, close BLoC in `tearDown`.
+- **Repository tests:** Mock the data source; test implementation logic only.
+- **Usecase tests:** Pure unit tests; mock repository, verify call and result mapping.
+- **Entity tests:** Value object equality tests (Equatable).
+- **Widget tests:** Call `initDependencies()` in `setUpAll` to wire DI before pumping widgets.
+
+**No test fixtures or special setup** beyond standard `flutter test`. All tests are fast and isolated.
+
+---
+
+## Platform & Permissions
+
+**Android:** Permissions declared in `android/app/src/main/AndroidManifest.xml`:
+- `CAMERA`, `WRITE_EXTERNAL_STORAGE` (maxSdk 28), `READ_EXTERNAL_STORAGE` (maxSdk 32), `READ_MEDIA_IMAGES`, `READ_MEDIA_VISUAL_USER_SELECTED`
+- Hardware features: `android.hardware.camera`, `autofocus`
+- Screen orientation locked to portrait
+
+**iOS:** Not configured yet. If adding iOS support, you must add camera and photo library permissions to `Info.plist`.
+
+**Web:** Partially supported (Chrome works). Camera and file system APIs have limitations.
+
+---
+
+## Important Implementation Details
+
+1. **CameraControllerProvider** (`lib/features/camera/presentation/camera_controller_provider.dart`): This is both a data source and a provider. It's registered in GetIt as both `CameraLocalDataSource` and `CameraControllerProvider` (same instance). Do not split them.
+
+2. **SavePhoto use case** is shared between camera and gallery features (camera captures and saves; gallery also saves copied/shared photos). It's registered once and injected into `CameraBloc` and `GalleryBloc` as needed.
+
+3. **State restoration:** Gallery BLoC preserves selection state on refresh. Photo viewer close clears selection. HomePage initializes and disposes CameraBloc manually (not via BlocProvider.create).
+
+4. **No code generation:** No `build_runner`, `freezed`, or `json_serializable`. All classes are hand-written.
+
+5. **Theme:** Dark theme only (`AppTheme.dark` in `lib/core/theme/app_theme.dart`). Colors defined in `app_colors.dart`.
+
+---
+
+## Common Pitfalls
+
+- **Forgetting to register new dependencies:** All dependencies must be added to `injection_container.dart`. If you add a new class, register it there before using.
+- **BLoC state mutations:** States are immutable. Use `copyWith` (generated by hand) — never modify state fields directly.
+- **Either pattern:** Always return `Left(Failure)` on error, `Right(value)` on success. Do not throw exceptions from use cases/repositories.
+- **Mocktail null safety:** When mocking methods that return nullable values (e.g., `controllerProvider.controller`), you must stub them: `when(() => mock.controller).thenReturn(null)`.
+- **Camera permissions on Android 13+:** The app uses scoped storage permissions (`READ_MEDIA_IMAGES`). Test on a real device or emulator with API 33+.
+- **Widget test DI:** Forgetting `setUpAll(() => initDependencies())` in widget tests causes "object not found" errors.
+
+---
+
+## File Naming & Organization
+
+- **Files:** `snake_case.dart`. BLoC files: `<feature>_bloc.dart`, `<feature>_event.dart`, `<feature>_state.dart`.
+- **Classes:** `PascalCase`. Use cases: verb-noun (e.g., `CapturePhoto`, `DeletePhotos`). Repositories: `<Feature>Repository` or `<Entity>Repository`.
+- **Test files:** Exact mirror of lib path with `_test.dart` suffix.
+- **Constants:** `lib/core/constants/app_constants.dart` (currently sparse; add as needed).
+
+---
+
+## CI / Pre-commit
+
+No CI or pre-commit hooks configured. If adding them, prefer:
+- `flutter analyze` + `flutter test` on PRs
+- `dart format --output=none --set-exit-if-changed .` for formatting check
+- `flutter test --coverage` + codecov upload
+
+---
+
+## When Adding a New Feature
+
+1. Create feature directory: `lib/features/<name>/` with `domain/`, `data/`, `presentation/` subfolders.
+2. Define entities in `domain/entities/`, repository interface in `domain/repositories/`.
+3. Implement use cases in `domain/usecases/` (one class per action).
+4. Create data source in `data/datasources/`, repository impl in `data/repositories/`.
+5. Create BLoC (event, state, bloc) in `presentation/bloc/`, pages/widgets in `presentation/pages/` and `presentation/widgets/`.
+6. Register all new dependencies in `injection_container.dart`.
+7. Write tests mirroring the structure in `test/features/<name>/...`.
+8. Run `flutter test` and `flutter analyze` before committing.
+
+---
+
+## References
+
+- Existing instruction file: `.opencode/package.json` (OpenCode plugin config)
+- Linter rules: `analysis_options.yaml` (extends `package:flutter_lints/flutter.yaml`)
+- Dependencies: `pubspec.yaml`
