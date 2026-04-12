@@ -32,6 +32,8 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
     final state = widget.galleryBloc.state;
     if (state is PhotoViewing) {
       _pageController = PageController(initialPage: state.currentIndex);
+    } else {
+      _pageController = PageController(initialPage: 0);
     }
     _getMetadata = sl<GetPhotoMetadata>();
     _sharePhoto = sl<SharePhoto>();
@@ -48,10 +50,11 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
   Widget build(BuildContext context) {
     return BlocProvider.value(
       value: widget.galleryBloc,
-      child: WillPopScope(
-        onWillPop: () async {
-          widget.galleryBloc.add(const ClosePhotoViewer());
-          return true;
+      child: PopScope(
+        onPopInvokedWithResult: (bool didPop, Object? result) {
+          if (!didPop) {
+            widget.galleryBloc.add(const ClosePhotoViewer());
+          }
         },
         child: Scaffold(
           backgroundColor: AppColors.background,
