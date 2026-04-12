@@ -2,16 +2,20 @@ import 'package:fpdart/fpdart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:klik/core/errors/failures.dart';
 import 'package:klik/features/gallery/domain/entities/photo.dart';
-import 'package:klik/features/gallery/domain/repositories/gallery_repository.dart';
+import 'package:klik/features/gallery/data/datasources/gallery_local_data_source.dart';
+import 'package:klik/features/gallery/data/repositories/gallery_repository_impl.dart';
 import 'package:mocktail/mocktail.dart';
 
-class MockGalleryRepository extends Mock implements GalleryRepository {}
+class MockGalleryLocalDataSource extends Mock
+    implements GalleryLocalDataSource {}
 
 void main() {
-  late MockGalleryRepository repository;
+  late MockGalleryLocalDataSource mockDataSource;
+  late GalleryRepositoryImpl repository;
 
   setUp(() {
-    repository = MockGalleryRepository();
+    mockDataSource = MockGalleryLocalDataSource();
+    repository = GalleryRepositoryImpl(localDataSource: mockDataSource);
   });
 
   group('GalleryRepositoryImpl', () {
@@ -34,60 +38,163 @@ void main() {
       ),
     ];
 
-    test('getPhotos should return list of photos', () async {
-      when(
-        () => repository.getPhotos(),
-      ).thenAnswer((_) async => Either.right(testPhotos));
+    group('getPhotos', () {
+      test('should return list of photos', () async {
+        // Arrange
+        when(
+          () => mockDataSource.getPhotos(),
+        ).thenAnswer((_) async => Either.right(testPhotos));
 
-      final result = await repository.getPhotos();
+        // Act
+        final result = await repository.getPhotos();
 
-      expect(result, Either.right(testPhotos));
-      verify(() => repository.getPhotos()).called(1);
+        // Assert
+        expect(result, Either.right(testPhotos));
+        verify(() => mockDataSource.getPhotos()).called(1);
+      });
+
+      test('should propagate failure from data source', () async {
+        // Arrange
+        final failure = StorageFailure(message: 'Failed to load photos');
+        when(
+          () => mockDataSource.getPhotos(),
+        ).thenAnswer((_) async => Either.left(failure));
+
+        // Act
+        final result = await repository.getPhotos();
+
+        // Assert
+        expect(result, Either.left(failure));
+        verify(() => mockDataSource.getPhotos()).called(1);
+      });
     });
 
-    test('getPhotos should return StorageFailure on error', () async {
-      when(() => repository.getPhotos()).thenAnswer(
-        (_) async =>
-            Either.left(StorageFailure(message: 'Failed to load photos')),
-      );
+    group('deletePhotos', () {
+      test('should delete photos by ids', () async {
+        // Arrange
+        const photoIds = ['photo1', 'photo2'];
+        when(
+          () => mockDataSource.deletePhotos(photoIds),
+        ).thenAnswer((_) async => Either.right(null));
 
-      final result = await repository.getPhotos();
+        // Act
+        final result = await repository.deletePhotos(photoIds);
 
-      expect(
-        result,
-        Either.left(StorageFailure(message: 'Failed to load photos')),
-      );
+        // Assert
+        expect(result, Either.right(null));
+        verify(() => mockDataSource.deletePhotos(photoIds)).called(1);
+      });
+
+      test('should propagate failure from data source', () async {
+        // Arrange
+        const photoIds = ['photo1'];
+        final failure = StorageFailure(message: 'Delete failed');
+        when(
+          () => mockDataSource.deletePhotos(photoIds),
+        ).thenAnswer((_) async => Either.left(failure));
+
+        // Act
+        final result = await repository.deletePhotos(photoIds);
+
+        // Assert
+        expect(result, Either.left(failure));
+        verify(() => mockDataSource.deletePhotos(photoIds)).called(1);
+      });
     });
 
-    test('deletePhotos should delete photos by ids', () async {
-      when(
-        () => repository.deletePhotos(['photo1', 'photo2']),
-      ).thenAnswer((_) async => Either.right(null));
+    group('getPhotoById', () {
+      test('should return single photo', () async {
+        // Arrange
+        when(
+          () => mockDataSource.getPhotoById('photo1'),
+        ).thenAnswer((_) async => Either.right(testPhotos.first));
 
-      final result = await repository.deletePhotos(['photo1', 'photo2']);
+        // Act
+        final result = await repository.getPhotoById('photo1');
 
-      expect(result, Either.right(null));
-      verify(() => repository.deletePhotos(['photo1', 'photo2'])).called(1);
+        // Assert
+        expect(result, Either.right(testPhotos.first));
+        verify(() => mockDataSource.getPhotoById('photo1')).called(1);
+      });
+
+      test('should propagate failure from data source', () async {
+        // Arrange
+        final failure = StorageFailure(message: 'Photo not found');
+        when(
+          () => mockDataSource.getPhotoById('invalid'),
+        ).thenAnswer((_) async => Either.left(failure));
+
+        // Act
+        final result = await repository.getPhotoById('invalid');
+
+        // Assert
+        expect(result, Either.left(failure));
+        verify(() => mockDataSource.getPhotoById('invalid')).called(1);
+      });
     });
 
-    test('getPhotoById should return single photo', () async {
-      when(
-        () => repository.getPhotoById('photo1'),
-      ).thenAnswer((_) async => Either.right(testPhotos.first));
+    group('refreshPhotos', () {
+      test('should refresh photo list', () async {
+        // Arrange
+        when(
+          () => mockDataSource.refreshPhotos(),
+        ).thenAnswer((_) async => Either.right(null));
 
-      final result = await repository.getPhotoById('photo1');
+        // Act
+        final result = await repository.refreshPhotos();
 
-      expect(result, Either.right(testPhotos.first));
+        // Assert
+        expect(result, Either.right(null));
+        verify(() => mockDataSource.refreshPhotos()).called(1);
+      });
+
+      test('should propagate failure from data source', () async {
+        // Arrange
+        final failure = StorageFailure(message: 'Refresh failed');
+        when(
+          () => mockDataSource.refreshPhotos(),
+        ).thenAnswer((_) async => Either.left(failure));
+
+        // Act
+        final result = await repository.refreshPhotos();
+
+        // Assert
+        expect(result, Either.left(failure));
+        verify(() => mockDataSource.refreshPhotos()).called(1);
+      });
     });
 
-    test('refreshPhotos should refresh photo list', () async {
-      when(
-        () => repository.refreshPhotos(),
-      ).thenAnswer((_) async => Either.right(null));
+    group('savePhoto', () {
+      test('should return saved photo path', () async {
+        // Arrange
+        const sourcePath = '/temp/photo.jpg';
+        const savedPath = '/gallery/photo.jpg';
+        when(
+          () => mockDataSource.savePhoto(sourcePath),
+        ).thenAnswer((_) async => Either.right(savedPath));
 
-      final result = await repository.refreshPhotos();
+        // Act
+        final result = await repository.savePhoto(sourcePath);
 
-      expect(result, Either.right(null));
+        // Assert
+        expect(result, Either.right(savedPath));
+        verify(() => mockDataSource.savePhoto(sourcePath)).called(1);
+      });
+
+      test('should propagate failure from data source', () async {
+        // Arrange
+        final failure = StorageFailure(message: 'Save failed');
+        when(
+          () => mockDataSource.savePhoto('/temp/photo.jpg'),
+        ).thenAnswer((_) async => Either.left(failure));
+
+        // Act
+        final result = await repository.savePhoto('/temp/photo.jpg');
+
+        // Assert
+        expect(result, Either.left(failure));
+        verify(() => mockDataSource.savePhoto('/temp/photo.jpg')).called(1);
+      });
     });
   });
 }
