@@ -1,4 +1,4 @@
-import 'package:dartz/dartz.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:klik/core/errors/failures.dart';
 import 'package:klik/features/gallery/domain/entities/photo_metadata.dart';
@@ -30,11 +30,11 @@ void main() {
     test('should get photo metadata', () async {
       when(
         () => mockRepository.getMetadata('/path/to/photo.jpg'),
-      ).thenAnswer((_) async => Right(testMetadata));
+      ).thenAnswer((_) async => Either.right(testMetadata));
 
       final result = await usecase('/path/to/photo.jpg');
 
-      expect(result, Right(testMetadata));
+      expect(result, Either.right(testMetadata));
       verify(() => mockRepository.getMetadata('/path/to/photo.jpg')).called(1);
       verifyNoMoreInteractions(mockRepository);
     });
@@ -42,16 +42,14 @@ void main() {
     test('should return failure when metadata cannot be read', () async {
       when(() => mockRepository.getMetadata('/path/to/photo.jpg')).thenAnswer(
         (_) async =>
-            const Left(StorageFailure(message: 'Failed to read metadata')),
+            Either.left(StorageFailure(message: 'Failed to read metadata')),
       );
 
       final result = await usecase('/path/to/photo.jpg');
 
       expect(
         result,
-        const Left<Failure, PhotoMetadata>(
-          StorageFailure(message: 'Failed to read metadata'),
-        ),
+        Either.left(StorageFailure(message: 'Failed to read metadata')),
       );
       verify(() => mockRepository.getMetadata('/path/to/photo.jpg')).called(1);
     });

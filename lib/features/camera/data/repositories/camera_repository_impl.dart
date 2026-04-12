@@ -1,4 +1,4 @@
-import 'package:dartz/dartz.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:klik/core/errors/failures.dart';
 import 'package:klik/features/camera/data/datasources/camera_local_data_source.dart';
 import 'package:klik/features/camera/domain/entities/flash_mode.dart';

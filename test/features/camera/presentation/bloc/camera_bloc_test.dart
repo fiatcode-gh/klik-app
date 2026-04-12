@@ -1,6 +1,5 @@
 import 'package:bloc_test/bloc_test.dart';
-import 'package:camera/camera.dart' hide FlashMode;
-import 'package:dartz/dartz.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:klik/core/errors/failures.dart';
 import 'package:klik/features/camera/domain/entities/flash_mode.dart';
@@ -70,7 +69,7 @@ void main() {
       build: () {
         when(
           () => mockInitializeCamera(),
-        ).thenAnswer((_) async => const Right(null));
+        ).thenAnswer((_) async => Either.right(null));
         return bloc;
       },
       act: (bloc) => bloc.add(const InitializeCameraEvent()),
@@ -88,7 +87,7 @@ void main() {
       build: () {
         when(() => mockInitializeCamera()).thenAnswer(
           (_) async =>
-              const Left(CameraFailure(message: 'Camera not available')),
+              Either.left(CameraFailure(message: 'Camera not available')),
         );
         return bloc;
       },
@@ -104,10 +103,10 @@ void main() {
       build: () {
         when(
           () => mockInitializeCamera(),
-        ).thenAnswer((_) async => const Right(null));
+        ).thenAnswer((_) async => Either.right(null));
         when(
           () => mockSetFlashMode(FlashMode.on),
-        ).thenAnswer((_) async => const Right(null));
+        ).thenAnswer((_) async => Either.right(null));
         return bloc;
       },
       seed: () => const CameraReady(flashMode: FlashMode.off),
@@ -120,7 +119,7 @@ void main() {
       build: () {
         when(
           () => mockSetFlashMode(FlashMode.auto),
-        ).thenAnswer((_) async => const Right(null));
+        ).thenAnswer((_) async => Either.right(null));
         return bloc;
       },
       seed: () => const CameraReady(flashMode: FlashMode.on),
@@ -133,7 +132,7 @@ void main() {
       build: () {
         when(() => mockSetFlashMode(FlashMode.on)).thenAnswer(
           (_) async =>
-              const Left(CameraFailure(message: 'Flash not available')),
+              Either.left(CameraFailure(message: 'Flash not available')),
         );
         return bloc;
       },
@@ -150,10 +149,10 @@ void main() {
       build: () {
         when(
           () => mockCapturePhoto(),
-        ).thenAnswer((_) async => const Right('/tmp/photo.jpg'));
+        ).thenAnswer((_) async => Either.right('/tmp/photo.jpg'));
         when(
           () => mockSavePhoto('/tmp/photo.jpg'),
-        ).thenAnswer((_) async => const Right('/saved/photo.jpg'));
+        ).thenAnswer((_) async => Either.right('/saved/photo.jpg'));
         return bloc;
       },
       seed: () => const CameraReady(flashMode: FlashMode.off),
@@ -175,7 +174,7 @@ void main() {
       'should emit [CameraCapturing, CameraError] when capture fails',
       build: () {
         when(() => mockCapturePhoto()).thenAnswer(
-          (_) async => const Left(CameraFailure(message: 'Capture failed')),
+          (_) async => Either.left(CameraFailure(message: 'Capture failed')),
         );
         return bloc;
       },

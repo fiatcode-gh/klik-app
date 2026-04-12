@@ -1,4 +1,4 @@
-import 'package:dartz/dartz.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:klik/core/errors/failures.dart';
 import 'package:klik/features/gallery/domain/entities/photo.dart';
@@ -40,11 +40,11 @@ void main() {
     test('should get list of photos from repository', () async {
       when(
         () => mockRepository.getPhotos(),
-      ).thenAnswer((_) async => Right(testPhotos));
+      ).thenAnswer((_) async => Either.right(testPhotos));
 
       final result = await usecase();
 
-      expect(result, Right(testPhotos));
+      expect(result, Either.right(testPhotos));
       verify(() => mockRepository.getPhotos()).called(1);
       verifyNoMoreInteractions(mockRepository);
     });
@@ -52,28 +52,27 @@ void main() {
     test('should return StorageFailure when repository fails', () async {
       when(() => mockRepository.getPhotos()).thenAnswer(
         (_) async =>
-            const Left(StorageFailure(message: 'Failed to load photos')),
+            Either.left(StorageFailure(message: 'Failed to load photos')),
       );
 
       final result = await usecase();
 
       expect(
         result,
-        const Left<Failure, List<Photo>>(
-          StorageFailure(message: 'Failed to load photos'),
-        ),
+        Either.left(StorageFailure(message: 'Failed to load photos')),
       );
       verify(() => mockRepository.getPhotos()).called(1);
     });
 
     test('should return empty list when no photos exist', () async {
+      final emptyList = <Photo>[];
       when(
         () => mockRepository.getPhotos(),
-      ).thenAnswer((_) async => const Right([]));
+      ).thenAnswer((_) async => Either.right(emptyList));
 
       final result = await usecase();
 
-      expect(result, const Right<Failure, List<Photo>>([]));
+      expect(result, Either.right(emptyList));
       verify(() => mockRepository.getPhotos()).called(1);
     });
   });

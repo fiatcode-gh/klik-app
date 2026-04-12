@@ -1,4 +1,4 @@
-import 'package:dartz/dartz.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:klik/core/errors/failures.dart';
 import 'package:klik/features/camera/domain/repositories/camera_repository.dart';
@@ -20,27 +20,26 @@ void main() {
     test('should initialize camera through repository', () async {
       when(
         () => mockRepository.initialize(),
-      ).thenAnswer((_) async => const Right(null));
+      ).thenAnswer((_) async => Either.right(null));
 
       final result = await usecase();
 
-      expect(result, const Right<Failure, void>(null));
+      expect(result, Either.right(null));
       verify(() => mockRepository.initialize()).called(1);
       verifyNoMoreInteractions(mockRepository);
     });
 
     test('should return CameraFailure when initialization fails', () async {
       when(() => mockRepository.initialize()).thenAnswer(
-        (_) async => const Left(CameraFailure(message: 'Camera not available')),
+        (_) async =>
+            Either.left(CameraFailure(message: 'Camera not available')),
       );
 
       final result = await usecase();
 
       expect(
         result,
-        const Left<Failure, void>(
-          CameraFailure(message: 'Camera not available'),
-        ),
+        Either.left(CameraFailure(message: 'Camera not available')),
       );
       verify(() => mockRepository.initialize()).called(1);
     });

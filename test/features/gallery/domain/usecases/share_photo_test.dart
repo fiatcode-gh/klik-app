@@ -1,4 +1,4 @@
-import 'package:dartz/dartz.dart';
+import 'package:fpdart/fpdart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:klik/core/errors/failures.dart';
 import 'package:klik/features/gallery/domain/repositories/photo_repository.dart';
@@ -20,11 +20,11 @@ void main() {
     test('should share photo through repository', () async {
       when(
         () => mockRepository.sharePhoto('/path/to/photo.jpg'),
-      ).thenAnswer((_) async => const Right(null));
+      ).thenAnswer((_) async => Either.right(null));
 
       final result = await usecase('/path/to/photo.jpg');
 
-      expect(result, const Right<Failure, void>(null));
+      expect(result, Either.right(null));
       verify(() => mockRepository.sharePhoto('/path/to/photo.jpg')).called(1);
       verifyNoMoreInteractions(mockRepository);
     });
@@ -32,16 +32,14 @@ void main() {
     test('should return failure when share fails', () async {
       when(() => mockRepository.sharePhoto('/path/to/photo.jpg')).thenAnswer(
         (_) async =>
-            const Left(StorageFailure(message: 'Failed to share photo')),
+            Either.left(StorageFailure(message: 'Failed to share photo')),
       );
 
       final result = await usecase('/path/to/photo.jpg');
 
       expect(
         result,
-        const Left<Failure, void>(
-          StorageFailure(message: 'Failed to share photo'),
-        ),
+        Either.left(StorageFailure(message: 'Failed to share photo')),
       );
       verify(() => mockRepository.sharePhoto('/path/to/photo.jpg')).called(1);
     });
