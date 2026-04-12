@@ -120,6 +120,9 @@ class _CameraPageState extends State<CameraPage> {
               final lastPhotoPath = state is CameraReady
                   ? state.lastPhotoPath
                   : null;
+              final isFlashSupported = state is CameraReady
+                  ? state.isFlashSupported
+                  : true; // Capturing state inherits from Ready, but safe default
 
               if (controller == null || !controller.value.isInitialized) {
                 return const Center(child: CircularProgressIndicator());
@@ -131,6 +134,7 @@ class _CameraPageState extends State<CameraPage> {
                 flashMode,
                 isCapturing,
                 lastPhotoPath,
+                isFlashSupported,
               );
             }
 
@@ -147,6 +151,7 @@ class _CameraPageState extends State<CameraPage> {
     FlashMode flashMode,
     bool isCapturing,
     String? lastPhotoPath,
+    bool isFlashSupported,
   ) {
     return SafeArea(
       child: Column(
@@ -160,6 +165,7 @@ class _CameraPageState extends State<CameraPage> {
               children: [
                 FlashToggleButton(
                   flashMode: flashMode,
+                  isSupported: isFlashSupported,
                   onTap: isCapturing
                       ? () {}
                       : () => _cameraBloc.add(const ToggleFlashEvent()),
