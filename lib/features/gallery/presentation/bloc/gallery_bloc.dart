@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:klik/features/gallery/domain/entities/photo.dart';
 import 'package:klik/features/gallery/domain/usecases/get_photos.dart';
 import 'package:klik/features/gallery/domain/usecases/delete_photos.dart';
 import 'package:klik/features/gallery/presentation/bloc/gallery_event.dart';
@@ -185,27 +186,35 @@ class GalleryBloc extends Bloc<GalleryEvent, GalleryState> {
 
   void _onViewPhoto(ViewPhoto event, Emitter<GalleryState> emit) {
     final currentState = state;
+
+    List<Photo> photos;
     Set<String> selectedIds = {};
     bool isSelecting = false;
+    int currentIndex = event.index >= 0 ? event.index : 0;
 
     if (currentState is GalleryLoaded) {
+      photos = currentState.photos;
       selectedIds = currentState.selectedPhotoIds;
       isSelecting = currentState.isSelecting;
     } else if (currentState is PhotoViewing) {
+      photos = currentState.photos;
       selectedIds = currentState.selectedPhotoIds;
       isSelecting = currentState.isSelecting;
+    } else if (currentState is GalleryDeleting) {
+      // Use photos from deleting state, but clear selection
+      photos = currentState.photos;
+      selectedIds = {};
+      isSelecting = false;
+    } else {
+      // Fallback: use only the event photo
+      photos = [event.photo];
+      currentIndex = 0;
     }
 
     emit(
       PhotoViewing(
-        photos: event.index >= 0
-            ? (currentState is GalleryLoaded
-                  ? currentState.photos
-                  : currentState is PhotoViewing
-                  ? currentState.photos
-                  : [event.photo])
-            : [event.photo],
-        currentIndex: event.index >= 0 ? event.index : 0,
+        photos: photos,
+        currentIndex: currentIndex,
         selectedPhotoIds: selectedIds,
         isSelecting: isSelecting,
       ),
