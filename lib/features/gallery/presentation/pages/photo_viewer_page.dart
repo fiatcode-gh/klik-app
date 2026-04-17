@@ -111,44 +111,51 @@ class _PhotoViewerPageState extends State<PhotoViewerPage>
   Widget build(BuildContext context) {
     return BlocProvider.value(
       value: widget.galleryBloc,
-      child: Scaffold(
-        backgroundColor: Colors.black,
-        extendBodyBehindAppBar: true,
-        appBar: _showChrome ? _buildAppBar(context) : null,
-        body: GestureDetector(
-          onTap: _toggleChrome,
-          onVerticalDragEnd: (details) {
-            if (details.primaryVelocity! > 300) {
-              Navigator.of(context).pop();
-            }
-          },
-          child: BlocBuilder<GalleryBloc, GalleryState>(
-            builder: (context, state) {
-              if (state is! PhotoViewing) {
-                return const Center(child: Text('No photo selected'));
+      child: PopScope(
+        onPopInvokedWithResult: (bool didPop, Object? result) {
+          if (didPop) {
+            widget.galleryBloc.add(const ClosePhotoViewer());
+          }
+        },
+        child: Scaffold(
+          backgroundColor: Colors.black,
+          extendBodyBehindAppBar: true,
+          appBar: _showChrome ? _buildAppBar(context) : null,
+          body: GestureDetector(
+            onTap: _toggleChrome,
+            onVerticalDragEnd: (details) {
+              if (details.primaryVelocity! > 300) {
+                Navigator.of(context).pop();
               }
-
-              return PageView.builder(
-                controller: _pageController,
-                itemCount: state.photos.length,
-                onPageChanged: (index) {
-                  // Preload adjacent photos
-                  _PhotoImageCache.preload(state.photos, index);
-                  widget.galleryBloc.add(
-                    ViewPhoto(photo: state.photos[index], index: index),
-                  );
-                },
-                itemBuilder: (context, index) {
-                  return _CachedPhotoViewerItem(
-                    photo: state.photos[index],
-                    isCurrentPage: index == state.currentIndex,
-                  );
-                },
-              );
             },
+            child: BlocBuilder<GalleryBloc, GalleryState>(
+              builder: (context, state) {
+                if (state is! PhotoViewing) {
+                  return const Center(child: Text('No photo selected'));
+                }
+
+                return PageView.builder(
+                  controller: _pageController,
+                  itemCount: state.photos.length,
+                  onPageChanged: (index) {
+                    // Preload adjacent photos
+                    _PhotoImageCache.preload(state.photos, index);
+                    widget.galleryBloc.add(
+                      ViewPhoto(photo: state.photos[index], index: index),
+                    );
+                  },
+                  itemBuilder: (context, index) {
+                    return _CachedPhotoViewerItem(
+                      photo: state.photos[index],
+                      isCurrentPage: index == state.currentIndex,
+                    );
+                  },
+                );
+              },
+            ),
           ),
+          bottomNavigationBar: _showChrome ? _buildBottomBar(context) : null,
         ),
-        bottomNavigationBar: _showChrome ? _buildBottomBar(context) : null,
       ),
     );
   }

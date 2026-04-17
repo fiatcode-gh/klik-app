@@ -190,11 +190,61 @@ class _CameraPageState extends State<CameraPage>
     String? lastPhotoPath,
     bool isFlashSupported,
   ) {
-    return Stack(
+    return Column(
       children: [
-        // Camera preview with rounded corners (handled by CameraPreviewWidget)
-        Positioned.fill(child: CameraPreviewWidget(controller: controller)),
-        // Flash overlay (white screen flash)
+        // Camera preview - ABOVE controls, takes remaining space
+        Expanded(
+          child: Center(child: CameraPreviewWidget(controller: controller)),
+        ),
+        // Controls at bottom
+        Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.black.withValues(alpha: 0.6),
+                Colors.black.withValues(alpha: 0.8),
+              ],
+            ),
+          ),
+          padding: EdgeInsets.only(
+            left: 24,
+            right: 24,
+            top: 16,
+            bottom: MediaQuery.of(context).padding.bottom + 16,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              FlashToggleButton(
+                flashMode: flashMode,
+                isSupported: isFlashSupported,
+                onTap: isCapturing
+                    ? () {}
+                    : () {
+                        HapticFeedback.selectionClick();
+                        _cameraBloc.add(const ToggleFlashEvent());
+                      },
+              ),
+              CaptureButton(
+                onTap: () {
+                  HapticFeedback.mediumImpact();
+                  _cameraBloc.add(const CapturePhotoEvent());
+                },
+                isCapturing: isCapturing,
+              ),
+              GalleryThumbnailButton(
+                lastPhotoPath: lastPhotoPath,
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  _openGallery();
+                },
+              ),
+            ],
+          ),
+        ),
+        // Flash overlay (white screen flash) - positioned over entire screen
         if (_showFlash)
           Positioned.fill(
             child: IgnorePointer(
@@ -204,59 +254,6 @@ class _CameraPageState extends State<CameraPage>
               ),
             ),
           ),
-        // Controls at bottom with gradient
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.transparent,
-                  Colors.black.withValues(alpha: 0.6),
-                ],
-              ),
-            ),
-            padding: EdgeInsets.only(
-              left: 24,
-              right: 24,
-              top: 32,
-              bottom: MediaQuery.of(context).padding.bottom + 24,
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                FlashToggleButton(
-                  flashMode: flashMode,
-                  isSupported: isFlashSupported,
-                  onTap: isCapturing
-                      ? () {}
-                      : () {
-                          HapticFeedback.selectionClick();
-                          _cameraBloc.add(const ToggleFlashEvent());
-                        },
-                ),
-                CaptureButton(
-                  onTap: () {
-                    HapticFeedback.mediumImpact();
-                    _cameraBloc.add(const CapturePhotoEvent());
-                  },
-                  isCapturing: isCapturing,
-                ),
-                GalleryThumbnailButton(
-                  lastPhotoPath: lastPhotoPath,
-                  onTap: () {
-                    HapticFeedback.lightImpact();
-                    _openGallery();
-                  },
-                ),
-              ],
-            ),
-          ),
-        ),
       ],
     );
   }
