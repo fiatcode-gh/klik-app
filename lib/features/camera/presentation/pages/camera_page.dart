@@ -190,75 +190,71 @@ class _CameraPageState extends State<CameraPage>
     String? lastPhotoPath,
     bool isFlashSupported,
   ) {
-    return Stack(
+    return Column(
       children: [
-        // Main content: column with viewfinder and controls
-        Column(
-          children: [
-            // Camera preview - ABOVE controls, takes remaining space
-            Expanded(
-              child: Center(child: CameraPreviewWidget(controller: controller)),
-            ),
-            // Controls at bottom
-            Container(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    Colors.black.withValues(alpha: 0.6),
-                    Colors.black.withValues(alpha: 0.8),
-                  ],
-                ),
-              ),
-              padding: EdgeInsets.only(
-                left: 24,
-                right: 24,
-                top: 16,
-                bottom: MediaQuery.of(context).padding.bottom + 16,
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  FlashToggleButton(
-                    flashMode: flashMode,
-                    isSupported: isFlashSupported,
-                    onTap: isCapturing
-                        ? () {}
-                        : () {
-                            HapticFeedback.selectionClick();
-                            _cameraBloc.add(const ToggleFlashEvent());
-                          },
-                  ),
-                  CaptureButton(
-                    onTap: () {
-                      HapticFeedback.mediumImpact();
-                      _cameraBloc.add(const CapturePhotoEvent());
-                    },
-                    isCapturing: isCapturing,
-                  ),
-                  GalleryThumbnailButton(
-                    lastPhotoPath: lastPhotoPath,
-                    onTap: () {
-                      HapticFeedback.lightImpact();
-                      _openGallery();
-                    },
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-        // Flash overlay - positioned over entire screen
-        if (_showFlash)
-          Positioned.fill(
-            child: IgnorePointer(
-              child: FadeTransition(
-                opacity: _flashAnimation,
-                child: Container(color: Colors.white),
-              ),
+        // Camera preview - ABOVE controls, takes remaining space
+        Expanded(
+          child: Center(
+            child: AnimatedBuilder(
+              animation: _flashAnimation,
+              builder: (context, child) {
+                return CameraPreviewWidget(
+                  controller: controller,
+                  showFlash: _showFlash,
+                  flashOpacity: _showFlash ? _flashAnimation.value : 0.0,
+                );
+              },
             ),
           ),
+        ),
+        // Controls at bottom
+        Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.black.withValues(alpha: 0.6),
+                Colors.black.withValues(alpha: 0.8),
+              ],
+            ),
+          ),
+          padding: EdgeInsets.only(
+            left: 24,
+            right: 24,
+            top: 16,
+            bottom: MediaQuery.of(context).padding.bottom + 16,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              FlashToggleButton(
+                flashMode: flashMode,
+                isSupported: isFlashSupported,
+                onTap: isCapturing
+                    ? () {}
+                    : () {
+                        HapticFeedback.selectionClick();
+                        _cameraBloc.add(const ToggleFlashEvent());
+                      },
+              ),
+              CaptureButton(
+                onTap: () {
+                  HapticFeedback.mediumImpact();
+                  _cameraBloc.add(const CapturePhotoEvent());
+                },
+                isCapturing: isCapturing,
+              ),
+              GalleryThumbnailButton(
+                lastPhotoPath: lastPhotoPath,
+                onTap: () {
+                  HapticFeedback.lightImpact();
+                  _openGallery();
+                },
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
