@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:klik/core/theme/app_colors.dart';
 import 'package:klik/features/gallery/domain/entities/photo.dart';
 import 'package:photo_manager/photo_manager.dart';
@@ -58,15 +59,54 @@ class PhotoGridItem extends StatefulWidget {
   State<PhotoGridItem> createState() => _PhotoGridItemState();
 }
 
-class _PhotoGridItemState extends State<PhotoGridItem> {
+class _PhotoGridItemState extends State<PhotoGridItem>
+    with SingleTickerProviderStateMixin {
   AssetEntity? _assetEntity;
   bool _isLoading = true;
   bool _isError = false;
 
+  late AnimationController _selectionController;
+  late Animation<double> _scaleAnimation;
+  late Animation<double> _checkAnimation;
+
   @override
   void initState() {
     super.initState();
+    _selectionController = AnimationController(
+      duration: const Duration(milliseconds: 200),
+      vsync: this,
+    );
+    _scaleAnimation = Tween<double>(begin: 1.0, end: 0.95).animate(
+      CurvedAnimation(parent: _selectionController, curve: Curves.easeInOut),
+    );
+    _checkAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(parent: _selectionController, curve: Curves.elasticOut),
+    );
+
+    if (widget.isSelected) {
+      _selectionController.value = 1.0;
+    }
+
     _loadAssetEntity();
+  }
+
+  @override
+  void didUpdateWidget(PhotoGridItem oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isSelected != oldWidget.isSelected) {
+      if (widget.isSelected) {
+        _selectionController.forward();
+        HapticFeedback.selectionClick();
+      } else {
+        _selectionController.reverse();
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _selectionController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadAssetEntity() async {
@@ -91,23 +131,35 @@ class _PhotoGridItemState extends State<PhotoGridItem> {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: widget.onTap,
-      onLongPress: widget.onLongPress,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Container(
-            decoration: BoxDecoration(
-              color: AppColors.surfaceVariant,
-              borderRadius: BorderRadius.circular(4),
+    return AnimatedBuilder(
+      animation: _selectionController,
+      builder: (context, child) {
+        return Transform.scale(
+          scale: widget.isSelecting ? _scaleAnimation.value : 1.0,
+          child: GestureDetector(
+            onTap: widget.onTap,
+            onLongPress: () {
+              HapticFeedback.mediumImpact();
+              widget.onLongPress();
+            },
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Container(
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceVariant,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: _buildImage(),
+                ),
+                if (widget.isSelecting && widget.isSelected)
+                  _buildSelectionOverlay(),
+              ],
             ),
-            clipBehavior: Clip.antiAlias,
-            child: _buildImage(),
           ),
-          if (widget.isSelecting && widget.isSelected) _buildSelectionOverlay(),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -118,8 +170,15 @@ class _PhotoGridItemState extends State<PhotoGridItem> {
         borderRadius: BorderRadius.circular(4),
         border: Border.all(color: AppColors.primary, width: 3),
       ),
-      child: const Center(
-        child: Icon(Icons.check_circle, color: AppColors.primary, size: 36),
+      child: Center(
+        child: ScaleTransition(
+          scale: _checkAnimation,
+          child: const Icon(
+            Icons.check_circle,
+            color: AppColors.primary,
+            size: 36,
+          ),
+        ),
       ),
     );
   }
