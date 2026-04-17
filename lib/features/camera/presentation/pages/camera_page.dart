@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:klik/core/di/injection_container.dart';
 import 'package:klik/core/theme/app_colors.dart';
-import 'package:klik/core/theme/cinematic_decorations.dart';
 import 'package:klik/features/camera/domain/entities/flash_mode.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_bloc.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_event.dart';
@@ -26,10 +25,43 @@ class CameraPage extends StatefulWidget {
   State<CameraPage> createState() => _CameraPageState(cameraBloc: cameraBloc);
 }
 
-class _CameraPageState extends State<CameraPage> {
+class _CameraPageState extends State<CameraPage>
+    with SingleTickerProviderStateMixin {
   late final CameraBloc _cameraBloc;
+  bool _showFlash = false;
+  late AnimationController _flashController;
+  late Animation<double> _flashAnimation;
 
   _CameraPageState({required CameraBloc cameraBloc}) : _cameraBloc = cameraBloc;
+
+  @override
+  void initState() {
+    super.initState();
+    _flashController = AnimationController(
+      duration: const Duration(milliseconds: 200),
+      vsync: this,
+    );
+    _flashAnimation = Tween<double>(
+      begin: 0.8,
+      end: 0.0,
+    ).animate(CurvedAnimation(parent: _flashController, curve: Curves.easeOut));
+    _flashController.addStatusListener((status) {
+      if (status == AnimationStatus.completed) {
+        setState(() => _showFlash = false);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _flashController.dispose();
+    super.dispose();
+  }
+
+  void _triggerFlash() {
+    setState(() => _showFlash = true);
+    _flashController.forward(from: 0);
+  }
 
   void _openGallery() {
     final galleryBloc = sl<GalleryBloc>();
@@ -53,16 +85,7 @@ class _CameraPageState extends State<CameraPage> {
         body: BlocConsumer<CameraBloc, CameraState>(
           listener: (context, state) {
             if (state is CameraCaptureSuccess) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    'Photo captured!',
-                    style: TextStyle(color: AppColors.onSurface),
-                  ),
-                  duration: const Duration(seconds: 1),
-                  backgroundColor: AppColors.surfaceElevated,
-                ),
-              );
+              _triggerFlash();
             } else if (state is CameraError) {
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
@@ -169,26 +192,19 @@ class _CameraPageState extends State<CameraPage> {
   ) {
     return Stack(
       children: [
-        // Camera preview fills entire screen
+        // Camera preview with rounded corners (handled by CameraPreviewWidget)
         Positioned.fill(child: CameraPreviewWidget(controller: controller)),
-        // Vignette effect
-        Positioned.fill(
-          child: IgnorePointer(
-            child: Container(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: Alignment.center,
-                  radius: 1.2,
-                  colors: [
-                    Colors.transparent,
-                    Colors.black.withValues(alpha: 0.3),
-                  ],
-                ),
+        // Flash overlay (white screen flash)
+        if (_showFlash)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: FadeTransition(
+                opacity: _flashAnimation,
+                child: Container(color: Colors.white),
               ),
             ),
           ),
-        ),
-        // Controls at bottom with frosted glass
+        // Controls at bottom with gradient
         Positioned(
           left: 0,
           right: 0,

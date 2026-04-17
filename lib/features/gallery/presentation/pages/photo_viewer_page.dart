@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:klik/core/di/injection_container.dart';
 import 'package:klik/core/theme/app_colors.dart';
+import 'package:klik/features/gallery/domain/entities/photo.dart';
 import 'package:klik/features/gallery/domain/entities/photo_metadata.dart';
 import 'package:klik/features/gallery/domain/usecases/get_photo_metadata.dart';
 import 'package:klik/features/gallery/domain/usecases/share_photo.dart';
@@ -11,6 +12,38 @@ import 'package:klik/features/gallery/domain/usecases/copy_photo_to_clipboard.da
 import 'package:klik/features/gallery/presentation/bloc/gallery_bloc.dart';
 import 'package:klik/features/gallery/presentation/bloc/gallery_event.dart';
 import 'package:klik/features/gallery/presentation/bloc/gallery_state.dart';
+
+/// Static cache for loaded images to avoid repeated disk reads
+class _PhotoImageCache {
+  static final Map<String, ImageProvider> _cache = {};
+
+  static ImageProvider? get(String path) => _cache[path];
+
+  static void set(String path, ImageProvider provider) {
+    if (!_cache.containsKey(path)) {
+      _cache[path] = provider;
+    }
+  }
+
+  static void preload(List<Photo> photos, int currentIndex) {
+    if (currentIndex > 0) {
+      final path = photos[currentIndex - 1].path;
+      if (!_cache.containsKey(path)) {
+        _cache[path] = FileImage(File(path));
+      }
+    }
+    if (currentIndex < photos.length - 1) {
+      final path = photos[currentIndex + 1].path;
+      if (!_cache.containsKey(path)) {
+        _cache[path] = FileImage(File(path));
+      }
+    }
+  }
+
+  static void clear() {
+    _cache.clear();
+  }
+}
 
 class PhotoViewerPage extends StatefulWidget {
   final GalleryBloc galleryBloc;
@@ -38,6 +71,8 @@ class _PhotoViewerPageState extends State<PhotoViewerPage>
     final state = widget.galleryBloc.state;
     if (state is PhotoViewing) {
       _pageController = PageController(initialPage: state.currentIndex);
+      // Preload adjacent photos
+      _PhotoImageCache.preload(state.photos, state.currentIndex);
     } else {
       _pageController = PageController(initialPage: 0);
     }
@@ -83,7 +118,6 @@ class _PhotoViewerPageState extends State<PhotoViewerPage>
         body: GestureDetector(
           onTap: _toggleChrome,
           onVerticalDragEnd: (details) {
-            // Swipe down to dismiss
             if (details.primaryVelocity! > 300) {
               Navigator.of(context).pop();
             }
@@ -98,12 +132,14 @@ class _PhotoViewerPageState extends State<PhotoViewerPage>
                 controller: _pageController,
                 itemCount: state.photos.length,
                 onPageChanged: (index) {
+                  // Preload adjacent photos
+                  _PhotoImageCache.preload(state.photos, index);
                   widget.galleryBloc.add(
                     ViewPhoto(photo: state.photos[index], index: index),
                   );
                 },
                 itemBuilder: (context, index) {
-                  return _AnimatedPhotoViewerItem(
+                  return _CachedPhotoViewerItem(
                     photo: state.photos[index],
                     isCurrentPage: index == state.currentIndex,
                   );
@@ -324,25 +360,25 @@ class _PhotoViewerPageState extends State<PhotoViewerPage>
   }
 }
 
-/// Animated photo viewer item with fade-in
-class _AnimatedPhotoViewerItem extends StatefulWidget {
-  final dynamic photo;
+/// Cached photo viewer item with fade-in animation
+class _CachedPhotoViewerItem extends StatefulWidget {
+  final Photo photo;
   final bool isCurrentPage;
 
-  const _AnimatedPhotoViewerItem({
+  const _CachedPhotoViewerItem({
     required this.photo,
     required this.isCurrentPage,
   });
 
   @override
-  State<_AnimatedPhotoViewerItem> createState() =>
-      _AnimatedPhotoViewerItemState();
+  State<_CachedPhotoViewerItem> createState() => _CachedPhotoViewerItemState();
 }
 
-class _AnimatedPhotoViewerItemState extends State<_AnimatedPhotoViewerItem>
+class _CachedPhotoViewerItemState extends State<_CachedPhotoViewerItem>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
   late Animation<double> _fadeAnimation;
+  late ImageProvider _imageProvider;
 
   @override
   void initState() {
@@ -356,13 +392,22 @@ class _AnimatedPhotoViewerItemState extends State<_AnimatedPhotoViewerItem>
       end: 1.0,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
 
+    // Use cached image or create new FileImage
+    final cached = _PhotoImageCache.get(widget.photo.path);
+    if (cached != null) {
+      _imageProvider = cached;
+    } else {
+      _imageProvider = FileImage(File(widget.photo.path));
+      _PhotoImageCache.set(widget.photo.path, _imageProvider);
+    }
+
     if (widget.isCurrentPage) {
       _controller.forward();
     }
   }
 
   @override
-  void didUpdateWidget(_AnimatedPhotoViewerItem oldWidget) {
+  void didUpdateWidget(_CachedPhotoViewerItem oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.isCurrentPage && !oldWidget.isCurrentPage) {
       _controller.forward(from: 0);
@@ -383,8 +428,8 @@ class _AnimatedPhotoViewerItemState extends State<_AnimatedPhotoViewerItem>
         minScale: 1.0,
         maxScale: 4.0,
         child: Center(
-          child: Image.file(
-            File(widget.photo.path),
+          child: Image(
+            image: _imageProvider,
             fit: BoxFit.contain,
             errorBuilder: (context, error, stackTrace) {
               return Container(
