@@ -26,16 +26,20 @@ class _PhotoImageCache {
   }
 
   static void preload(List<Photo> photos, int currentIndex) {
-    if (currentIndex > 0) {
-      final path = photos[currentIndex - 1].path;
-      if (!_cache.containsKey(path)) {
-        _cache[path] = FileImage(File(path));
-      }
-    }
-    if (currentIndex < photos.length - 1) {
-      final path = photos[currentIndex + 1].path;
-      if (!_cache.containsKey(path)) {
-        _cache[path] = FileImage(File(path));
+    // Preload 2 photos ahead and behind for smoother navigation
+    final indices = [
+      currentIndex - 2,
+      currentIndex - 1,
+      currentIndex + 1,
+      currentIndex + 2,
+    ];
+
+    for (final i in indices) {
+      if (i >= 0 && i < photos.length) {
+        final path = photos[i].path;
+        if (!_cache.containsKey(path)) {
+          _cache[path] = FileImage(File(path));
+        }
       }
     }
   }

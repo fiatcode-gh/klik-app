@@ -17,6 +17,10 @@ class CameraPreviewWidget extends StatelessWidget {
       return const Center(child: CircularProgressIndicator());
     }
 
+    final previewSize = controller.value.previewSize!;
+    // Calculate aspect ratio from actual sensor resolution
+    final aspectRatio = previewSize.width / previewSize.height;
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
@@ -31,9 +35,8 @@ class CameraPreviewWidget extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(borderRadius),
-        child: SizedBox(
-          width: controller.value.previewSize!.height,
-          height: controller.value.previewSize!.width,
+        child: AspectRatio(
+          aspectRatio: aspectRatio,
           child: CameraPreview(controller),
         ),
       ),
