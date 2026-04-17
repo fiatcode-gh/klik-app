@@ -71,7 +71,6 @@ class _PhotoViewerPageState extends State<PhotoViewerPage>
     final state = widget.galleryBloc.state;
     if (state is PhotoViewing) {
       _pageController = PageController(initialPage: state.currentIndex);
-      // Preload adjacent photos
       _PhotoImageCache.preload(state.photos, state.currentIndex);
     } else {
       _pageController = PageController(initialPage: 0);
@@ -138,17 +137,13 @@ class _PhotoViewerPageState extends State<PhotoViewerPage>
                   controller: _pageController,
                   itemCount: state.photos.length,
                   onPageChanged: (index) {
-                    // Preload adjacent photos
                     _PhotoImageCache.preload(state.photos, index);
                     widget.galleryBloc.add(
                       ViewPhoto(photo: state.photos[index], index: index),
                     );
                   },
                   itemBuilder: (context, index) {
-                    return _CachedPhotoViewerItem(
-                      photo: state.photos[index],
-                      isCurrentPage: index == state.currentIndex,
-                    );
+                    return _CachedPhotoViewerItem(photo: state.photos[index]);
                   },
                 );
               },
@@ -367,39 +362,23 @@ class _PhotoViewerPageState extends State<PhotoViewerPage>
   }
 }
 
-/// Cached photo viewer item with fade-in animation
+/// Cached photo viewer item - no animation on page changes
+/// Uses pre-loaded images from cache for instant display
 class _CachedPhotoViewerItem extends StatefulWidget {
   final Photo photo;
-  final bool isCurrentPage;
 
-  const _CachedPhotoViewerItem({
-    required this.photo,
-    required this.isCurrentPage,
-  });
+  const _CachedPhotoViewerItem({required this.photo});
 
   @override
   State<_CachedPhotoViewerItem> createState() => _CachedPhotoViewerItemState();
 }
 
-class _CachedPhotoViewerItemState extends State<_CachedPhotoViewerItem>
-    with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
-  late Animation<double> _fadeAnimation;
+class _CachedPhotoViewerItemState extends State<_CachedPhotoViewerItem> {
   late ImageProvider _imageProvider;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
-      duration: const Duration(milliseconds: 300),
-      vsync: this,
-    );
-    _fadeAnimation = Tween<double>(
-      begin: 0.0,
-      end: 1.0,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
-
-    // Use cached image or create new FileImage
     final cached = _PhotoImageCache.get(widget.photo.path);
     if (cached != null) {
       _imageProvider = cached;
@@ -407,50 +386,29 @@ class _CachedPhotoViewerItemState extends State<_CachedPhotoViewerItem>
       _imageProvider = FileImage(File(widget.photo.path));
       _PhotoImageCache.set(widget.photo.path, _imageProvider);
     }
-
-    if (widget.isCurrentPage) {
-      _controller.forward();
-    }
-  }
-
-  @override
-  void didUpdateWidget(_CachedPhotoViewerItem oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.isCurrentPage && !oldWidget.isCurrentPage) {
-      _controller.forward(from: 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _fadeAnimation,
-      child: InteractiveViewer(
-        minScale: 1.0,
-        maxScale: 4.0,
-        child: Center(
-          child: Image(
-            image: _imageProvider,
-            fit: BoxFit.contain,
-            errorBuilder: (context, error, stackTrace) {
-              return Container(
-                color: AppColors.surfaceVariant,
-                child: const Center(
-                  child: Icon(
-                    Icons.broken_image,
-                    size: 64,
-                    color: AppColors.onSurfaceVariant,
-                  ),
+    return InteractiveViewer(
+      minScale: 1.0,
+      maxScale: 4.0,
+      child: Center(
+        child: Image(
+          image: _imageProvider,
+          fit: BoxFit.contain,
+          errorBuilder: (context, error, stackTrace) {
+            return Container(
+              color: AppColors.surfaceVariant,
+              child: const Center(
+                child: Icon(
+                  Icons.broken_image,
+                  size: 64,
+                  color: AppColors.onSurfaceVariant,
                 ),
-              );
-            },
-          ),
+              ),
+            );
+          },
         ),
       ),
     );
