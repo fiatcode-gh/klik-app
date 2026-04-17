@@ -8,18 +8,24 @@ class PhotoGridShimmer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GridView.builder(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(2),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
-        crossAxisSpacing: 4,
-        mainAxisSpacing: 4,
+        crossAxisSpacing: 2,
+        mainAxisSpacing: 2,
       ),
       itemCount: 12,
       itemBuilder: (context, index) {
-        return Shimmer.fromColors(
-          baseColor: AppColors.surfaceVariant,
-          highlightColor: AppColors.surface,
-          child: Container(color: AppColors.surfaceVariant),
+        return Container(
+          decoration: BoxDecoration(
+            color: AppColors.surfaceVariant,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Shimmer.fromColors(
+            baseColor: AppColors.shimmerBase,
+            highlightColor: AppColors.shimmerHighlight,
+            child: Container(color: AppColors.surfaceVariant),
+          ),
         );
       },
     );

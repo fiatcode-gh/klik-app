@@ -1,8 +1,10 @@
 import 'package:camera/camera.dart' hide FlashMode;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:klik/core/di/injection_container.dart';
 import 'package:klik/core/theme/app_colors.dart';
+import 'package:klik/core/theme/cinematic_decorations.dart';
 import 'package:klik/features/camera/domain/entities/flash_mode.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_bloc.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_event.dart';
@@ -52,9 +54,13 @@ class _CameraPageState extends State<CameraPage> {
           listener: (context, state) {
             if (state is CameraCaptureSuccess) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Photo captured!'),
-                  duration: Duration(seconds: 1),
+                SnackBar(
+                  content: Text(
+                    'Photo captured!',
+                    style: TextStyle(color: AppColors.onSurface),
+                  ),
+                  duration: const Duration(seconds: 1),
+                  backgroundColor: AppColors.surfaceElevated,
                 ),
               );
             } else if (state is CameraError) {
@@ -76,12 +82,20 @@ class _CameraPageState extends State<CameraPage> {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(
-                      Icons.error_outline,
-                      size: 64,
-                      color: AppColors.error,
+                    Container(
+                      width: 80,
+                      height: 80,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppColors.error.withValues(alpha: 0.1),
+                      ),
+                      child: const Icon(
+                        Icons.error_outline,
+                        size: 48,
+                        color: AppColors.error,
+                      ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 24),
                     Text(
                       state.message,
                       style: Theme.of(context).textTheme.bodyLarge,
@@ -122,7 +136,7 @@ class _CameraPageState extends State<CameraPage> {
                   : null;
               final isFlashSupported = state is CameraReady
                   ? state.isFlashSupported
-                  : true; // Capturing state inherits from Ready, but safe default
+                  : true;
 
               if (controller == null || !controller.value.isInitialized) {
                 return const Center(child: CircularProgressIndicator());
@@ -153,13 +167,49 @@ class _CameraPageState extends State<CameraPage> {
     String? lastPhotoPath,
     bool isFlashSupported,
   ) {
-    return SafeArea(
-      child: Column(
-        children: [
-          Expanded(child: CameraPreviewWidget(controller: controller)),
-          Container(
-            color: AppColors.surface,
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+    return Stack(
+      children: [
+        // Camera preview fills entire screen
+        Positioned.fill(child: CameraPreviewWidget(controller: controller)),
+        // Vignette effect
+        Positioned.fill(
+          child: IgnorePointer(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: Alignment.center,
+                  radius: 1.2,
+                  colors: [
+                    Colors.transparent,
+                    Colors.black.withValues(alpha: 0.3),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        // Controls at bottom with frosted glass
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.transparent,
+                  Colors.black.withValues(alpha: 0.6),
+                ],
+              ),
+            ),
+            padding: EdgeInsets.only(
+              left: 24,
+              right: 24,
+              top: 32,
+              bottom: MediaQuery.of(context).padding.bottom + 24,
+            ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
               children: [
@@ -168,21 +218,30 @@ class _CameraPageState extends State<CameraPage> {
                   isSupported: isFlashSupported,
                   onTap: isCapturing
                       ? () {}
-                      : () => _cameraBloc.add(const ToggleFlashEvent()),
+                      : () {
+                          HapticFeedback.selectionClick();
+                          _cameraBloc.add(const ToggleFlashEvent());
+                        },
                 ),
                 CaptureButton(
-                  onTap: () => _cameraBloc.add(const CapturePhotoEvent()),
+                  onTap: () {
+                    HapticFeedback.mediumImpact();
+                    _cameraBloc.add(const CapturePhotoEvent());
+                  },
                   isCapturing: isCapturing,
                 ),
                 GalleryThumbnailButton(
                   lastPhotoPath: lastPhotoPath,
-                  onTap: _openGallery,
+                  onTap: () {
+                    HapticFeedback.lightImpact();
+                    _openGallery();
+                  },
                 ),
               ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
