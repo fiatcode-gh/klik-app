@@ -195,8 +195,18 @@ void main() {
       ),
       act: (bloc) => bloc.add(const DeleteSelectedPhotos()),
       expect: () => [
-        GalleryDeleting(photos: testPhotos, deletedCount: 1),
-        GalleryLoaded(photos: [testPhotos.last]),
+        GalleryDeleting(
+          photos: testPhotos,
+          deletedCount: 1,
+          selectedPhotoIds: {'photo1'},
+          isSelecting: true,
+        ),
+        // Selection is cleared since deleted photos are removed from list
+        GalleryLoaded(
+          photos: [testPhotos.last],
+          selectedPhotoIds: const {},
+          isSelecting: false,
+        ),
       ],
     );
 
@@ -205,11 +215,18 @@ void main() {
       build: () => bloc,
       seed: () => GalleryLoaded(photos: testPhotos),
       act: (bloc) => bloc.add(ViewPhoto(photo: testPhotos.first, index: 0)),
-      expect: () => [PhotoViewing(photos: testPhotos, currentIndex: 0)],
+      expect: () => [
+        PhotoViewing(
+          photos: testPhotos,
+          currentIndex: 0,
+          selectedPhotoIds: const {},
+          isSelecting: false,
+        ),
+      ],
     );
 
     blocTest<GalleryBloc, GalleryState>(
-      'should emit GalleryLoaded with cleared selection when ClosePhotoViewer from PhotoViewing',
+      'should preserve selection when closing photo viewer',
       build: () => bloc,
       seed: () => GalleryLoaded(
         photos: testPhotos,
@@ -220,11 +237,16 @@ void main() {
         ..add(ViewPhoto(photo: testPhotos.first, index: 0))
         ..add(const ClosePhotoViewer()),
       expect: () => [
-        PhotoViewing(photos: testPhotos, currentIndex: 0),
+        PhotoViewing(
+          photos: testPhotos,
+          currentIndex: 0,
+          selectedPhotoIds: {testPhotos.first.id, testPhotos.last.id},
+          isSelecting: true,
+        ),
         GalleryLoaded(
           photos: testPhotos,
-          selectedPhotoIds: const {},
-          isSelecting: false,
+          selectedPhotoIds: {testPhotos.first.id, testPhotos.last.id},
+          isSelecting: true,
         ),
       ],
     );

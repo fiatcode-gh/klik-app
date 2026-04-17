@@ -61,18 +61,37 @@ class GalleryError extends GalleryState {
 class GalleryDeleting extends GalleryState {
   final List<Photo> photos;
   final int deletedCount;
+  final Set<String> selectedPhotoIds;
+  final bool isSelecting;
 
-  const GalleryDeleting({required this.photos, this.deletedCount = 0});
+  const GalleryDeleting({
+    required this.photos,
+    this.deletedCount = 0,
+    this.selectedPhotoIds = const {},
+    this.isSelecting = false,
+  });
 
   @override
-  List<Object?> get props => [photos, deletedCount];
+  List<Object?> get props => [
+    photos,
+    deletedCount,
+    selectedPhotoIds,
+    isSelecting,
+  ];
 }
 
 class PhotoViewing extends GalleryState {
   final List<Photo> photos;
   final int currentIndex;
+  final Set<String> selectedPhotoIds;
+  final bool isSelecting;
 
-  const PhotoViewing({required this.photos, required this.currentIndex});
+  const PhotoViewing({
+    required this.photos,
+    required this.currentIndex,
+    this.selectedPhotoIds = const {},
+    this.isSelecting = false,
+  });
 
   Photo get currentPhoto => photos[currentIndex];
 
@@ -80,13 +99,27 @@ class PhotoViewing extends GalleryState {
 
   bool get hasNext => currentIndex < photos.length - 1;
 
-  PhotoViewing copyWith({List<Photo>? photos, int? currentIndex}) {
+  bool isSelected(Photo photo) => selectedPhotoIds.contains(photo.id);
+
+  PhotoViewing copyWith({
+    List<Photo>? photos,
+    int? currentIndex,
+    Set<String>? selectedPhotoIds,
+    bool? isSelecting,
+  }) {
     return PhotoViewing(
       photos: photos ?? this.photos,
       currentIndex: currentIndex ?? this.currentIndex,
+      selectedPhotoIds: selectedPhotoIds ?? this.selectedPhotoIds,
+      isSelecting: isSelecting ?? this.isSelecting,
     );
   }
 
   @override
-  List<Object?> get props => [photos, currentIndex];
+  List<Object?> get props => [
+    photos,
+    currentIndex,
+    selectedPhotoIds,
+    isSelecting,
+  ];
 }

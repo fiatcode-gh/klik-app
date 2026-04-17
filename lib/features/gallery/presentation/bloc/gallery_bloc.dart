@@ -44,9 +44,15 @@ class GalleryBloc extends Bloc<GalleryEvent, GalleryState> {
     final currentState = state;
     final previousSelectedIds = currentState is GalleryLoaded
         ? currentState.selectedPhotoIds
+        : currentState is PhotoViewing
+        ? currentState.selectedPhotoIds
+        : currentState is GalleryDeleting
+        ? currentState.selectedPhotoIds
         : <String>{};
     final wasSelecting =
-        currentState is GalleryLoaded && currentState.isSelecting;
+        currentState is GalleryLoaded && currentState.isSelecting ||
+        currentState is PhotoViewing && currentState.isSelecting ||
+        currentState is GalleryDeleting && currentState.isSelecting;
 
     final result = await getPhotos();
 
@@ -54,13 +60,19 @@ class GalleryBloc extends Bloc<GalleryEvent, GalleryState> {
       (failure) => emit(
         GalleryError(message: failure.message ?? 'Failed to refresh photos'),
       ),
-      (photos) => emit(
-        GalleryLoaded(
-          photos: photos,
-          selectedPhotoIds: previousSelectedIds,
-          isSelecting: wasSelecting,
-        ),
-      ),
+      (photos) {
+        // Filter out selectedIds that no longer exist in photos
+        final validSelectedIds = previousSelectedIds
+            .where((id) => photos.any((p) => p.id == id))
+            .toSet();
+        emit(
+          GalleryLoaded(
+            photos: photos,
+            selectedPhotoIds: validSelectedIds,
+            isSelecting: wasSelecting && validSelectedIds.isNotEmpty,
+          ),
+        );
+      },
     );
   }
 
@@ -118,9 +130,15 @@ class GalleryBloc extends Bloc<GalleryEvent, GalleryState> {
 
   void _onClearSelection(ClearSelection event, Emitter<GalleryState> emit) {
     final currentState = state;
-    if (currentState is! GalleryLoaded) return;
-
-    emit(currentState.copyWith(selectedPhotoIds: const {}, isSelecting: false));
+    if (currentState is GalleryLoaded) {
+      emit(
+        currentState.copyWith(selectedPhotoIds: const {}, isSelecting: false),
+      );
+    } else if (currentState is PhotoViewing) {
+      emit(
+        currentState.copyWith(selectedPhotoIds: const {}, isSelecting: false),
+      );
+    }
   }
 
   Future<void> _onDeleteSelectedPhotos(
@@ -135,13 +153,26 @@ class GalleryBloc extends Bloc<GalleryEvent, GalleryState> {
 
     final deletedCount = selectedIds.length;
     emit(
-      GalleryDeleting(photos: currentState.photos, deletedCount: deletedCount),
+      GalleryDeleting(
+        photos: currentState.photos,
+        deletedCount: deletedCount,
+        selectedPhotoIds: currentState.selectedPhotoIds,
+        isSelecting: currentState.isSelecting,
+      ),
     );
 
     final result = await deletePhotos(selectedIds);
 
     result.fold(
       (failure) {
+        // Return to GalleryLoaded with selection preserved on failure
+        emit(
+          GalleryLoaded(
+            photos: currentState.photos,
+            selectedPhotoIds: currentState.selectedPhotoIds,
+            isSelecting: currentState.isSelecting,
+          ),
+        );
         emit(
           GalleryError(message: failure.message ?? 'Failed to delete photos'),
         );
@@ -154,9 +185,31 @@ class GalleryBloc extends Bloc<GalleryEvent, GalleryState> {
 
   void _onViewPhoto(ViewPhoto event, Emitter<GalleryState> emit) {
     final currentState = state;
-    if (currentState is! GalleryLoaded) return;
+    Set<String> selectedIds = {};
+    bool isSelecting = false;
 
-    emit(PhotoViewing(photos: currentState.photos, currentIndex: event.index));
+    if (currentState is GalleryLoaded) {
+      selectedIds = currentState.selectedPhotoIds;
+      isSelecting = currentState.isSelecting;
+    } else if (currentState is PhotoViewing) {
+      selectedIds = currentState.selectedPhotoIds;
+      isSelecting = currentState.isSelecting;
+    }
+
+    emit(
+      PhotoViewing(
+        photos: event.index >= 0
+            ? (currentState is GalleryLoaded
+                  ? currentState.photos
+                  : currentState is PhotoViewing
+                  ? currentState.photos
+                  : [event.photo])
+            : [event.photo],
+        currentIndex: event.index >= 0 ? event.index : 0,
+        selectedPhotoIds: selectedIds,
+        isSelecting: isSelecting,
+      ),
+    );
   }
 
   void _onClosePhotoViewer(ClosePhotoViewer event, Emitter<GalleryState> emit) {
@@ -166,8 +219,8 @@ class GalleryBloc extends Bloc<GalleryEvent, GalleryState> {
     emit(
       GalleryLoaded(
         photos: currentState.photos,
-        selectedPhotoIds: const {},
-        isSelecting: false,
+        selectedPhotoIds: currentState.selectedPhotoIds,
+        isSelecting: currentState.isSelecting,
       ),
     );
   }

@@ -31,7 +31,7 @@ class _CameraPageState extends State<CameraPage> {
 
   void _openGallery() {
     final galleryBloc = sl<GalleryBloc>();
-    galleryBloc.add(const LoadPhotos());
+    galleryBloc.add(const RefreshPhotos());
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => BlocProvider.value(
