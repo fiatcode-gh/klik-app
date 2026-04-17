@@ -68,20 +68,17 @@ class _GalleryPageState extends State<GalleryPage> {
             }
 
             if (state is GalleryLoaded) {
-              return Column(
-                children: [
-                  if (state.isSelecting) _buildSelectionBar(context, state),
-                  Expanded(
-                    child: PhotoGrid(
-                      photos: state.photos,
-                      selectedPhotoIds: state.selectedPhotoIds,
-                      isSelecting: state.isSelecting,
-                      onPhotoTap: (photo) => _onPhotoTap(context, state, photo),
-                      onPhotoLongPress: (photo) =>
-                          _onPhotoLongPress(context, state, photo),
-                    ),
-                  ),
-                ],
+              return _buildGalleryContent(context, state);
+            }
+
+            if (state is PhotoViewing) {
+              return _buildGalleryContent(
+                context,
+                GalleryLoaded(
+                  photos: state.photos,
+                  selectedPhotoIds: state.selectedPhotoIds,
+                  isSelecting: state.isSelecting,
+                ),
               );
             }
 
@@ -89,6 +86,24 @@ class _GalleryPageState extends State<GalleryPage> {
           },
         ),
       ),
+    );
+  }
+
+  Widget _buildGalleryContent(BuildContext context, GalleryLoaded state) {
+    return Column(
+      children: [
+        if (state.isSelecting) _buildSelectionBar(context, state),
+        Expanded(
+          child: PhotoGrid(
+            photos: state.photos,
+            selectedPhotoIds: state.selectedPhotoIds,
+            isSelecting: state.isSelecting,
+            onPhotoTap: (photo) => _onPhotoTap(context, state, photo),
+            onPhotoLongPress: (photo) =>
+                _onPhotoLongPress(context, state, photo),
+          ),
+        ),
+      ],
     );
   }
 
