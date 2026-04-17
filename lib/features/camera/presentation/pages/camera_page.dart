@@ -190,61 +190,66 @@ class _CameraPageState extends State<CameraPage>
     String? lastPhotoPath,
     bool isFlashSupported,
   ) {
-    return Column(
+    return Stack(
       children: [
-        // Camera preview - ABOVE controls, takes remaining space
-        Expanded(
-          child: Center(child: CameraPreviewWidget(controller: controller)),
-        ),
-        // Controls at bottom
-        Container(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Colors.black.withValues(alpha: 0.6),
-                Colors.black.withValues(alpha: 0.8),
-              ],
+        // Main content: column with viewfinder and controls
+        Column(
+          children: [
+            // Camera preview - ABOVE controls, takes remaining space
+            Expanded(
+              child: Center(child: CameraPreviewWidget(controller: controller)),
             ),
-          ),
-          padding: EdgeInsets.only(
-            left: 24,
-            right: 24,
-            top: 16,
-            bottom: MediaQuery.of(context).padding.bottom + 16,
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: [
-              FlashToggleButton(
-                flashMode: flashMode,
-                isSupported: isFlashSupported,
-                onTap: isCapturing
-                    ? () {}
-                    : () {
-                        HapticFeedback.selectionClick();
-                        _cameraBloc.add(const ToggleFlashEvent());
-                      },
+            // Controls at bottom
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withValues(alpha: 0.6),
+                    Colors.black.withValues(alpha: 0.8),
+                  ],
+                ),
               ),
-              CaptureButton(
-                onTap: () {
-                  HapticFeedback.mediumImpact();
-                  _cameraBloc.add(const CapturePhotoEvent());
-                },
-                isCapturing: isCapturing,
+              padding: EdgeInsets.only(
+                left: 24,
+                right: 24,
+                top: 16,
+                bottom: MediaQuery.of(context).padding.bottom + 16,
               ),
-              GalleryThumbnailButton(
-                lastPhotoPath: lastPhotoPath,
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  _openGallery();
-                },
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  FlashToggleButton(
+                    flashMode: flashMode,
+                    isSupported: isFlashSupported,
+                    onTap: isCapturing
+                        ? () {}
+                        : () {
+                            HapticFeedback.selectionClick();
+                            _cameraBloc.add(const ToggleFlashEvent());
+                          },
+                  ),
+                  CaptureButton(
+                    onTap: () {
+                      HapticFeedback.mediumImpact();
+                      _cameraBloc.add(const CapturePhotoEvent());
+                    },
+                    isCapturing: isCapturing,
+                  ),
+                  GalleryThumbnailButton(
+                    lastPhotoPath: lastPhotoPath,
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      _openGallery();
+                    },
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
-        // Flash overlay (white screen flash) - positioned over entire screen
+        // Flash overlay - positioned over entire screen
         if (_showFlash)
           Positioned.fill(
             child: IgnorePointer(
