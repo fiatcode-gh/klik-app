@@ -13,39 +13,71 @@ import 'package:klik/features/gallery/presentation/bloc/gallery_bloc.dart';
 import 'package:klik/features/gallery/presentation/bloc/gallery_event.dart';
 import 'package:klik/features/gallery/presentation/bloc/gallery_state.dart';
 
-/// Static cache for loaded images to avoid repeated disk reads
+/// Caches decoded JPEG bytes per path and warms Flutter's global imageCache
+/// (the GPU texture cache) during preload so the user never waits on a
+/// decode + upload after a swipe.
 class _PhotoImageCache {
-  static final Map<String, ImageProvider> _cache = {};
+  _PhotoImageCache._();
 
-  static ImageProvider? get(String path) => _cache[path];
+  static final Map<String, MemoryImage> _cache = {};
+  static const int preloadRange = 3;
 
-  static void set(String path, ImageProvider provider) {
-    if (!_cache.containsKey(path)) {
-      _cache[path] = provider;
-    }
+  static MemoryImage? get(String path) => _cache[path];
+
+  /// Wrap [mem] with a ResizeImage sized to the screen so the decoded GPU
+  /// texture matches the device pixel grid and so preload + display use the
+  /// same imageCache key.
+  static ImageProvider providerFor(MemoryImage mem, BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final cacheWidth = (size.width * dpr).round();
+    return ResizeImage(mem, width: cacheWidth);
   }
 
-  static void preload(List<Photo> photos, int currentIndex) {
-    // Preload 2 photos ahead and behind for smoother navigation
+  static Future<void> preloadAdjacent(
+    List<Photo> photos,
+    int currentIndex,
+    BuildContext context,
+  ) async {
     final indices = [
-      currentIndex - 2,
+      currentIndex - preloadRange,
       currentIndex - 1,
       currentIndex + 1,
-      currentIndex + 2,
+      currentIndex + preloadRange,
     ];
 
+    final futures = <Future<void>>[];
     for (final i in indices) {
-      if (i >= 0 && i < photos.length) {
+      if (i >= 0 && i < photos.length && i != currentIndex) {
         final path = photos[i].path;
         if (!_cache.containsKey(path)) {
-          _cache[path] = FileImage(File(path));
+          futures.add(_loadAndCache(path, context));
         }
       }
     }
+
+    await Future.wait(futures);
   }
 
-  static void clear() {
-    _cache.clear();
+  static Future<void> _loadAndCache(String path, BuildContext context) async {
+    try {
+      final file = File(path);
+      if (!await file.exists()) return;
+      final bytes = await file.readAsBytes();
+      final mem = MemoryImage(bytes);
+      _cache[path] = mem;
+      if (context.mounted) {
+        await precacheImage(providerFor(mem, context), context);
+      }
+    } catch (_) {
+      // Best-effort preload — failures surface when the user lands on the page.
+    }
+  }
+
+  static Future<void> loadPhoto(String path, BuildContext context) async {
+    if (!_cache.containsKey(path)) {
+      await _loadAndCache(path, context);
+    }
   }
 }
 
@@ -72,10 +104,11 @@ class _PhotoViewerPageState extends State<PhotoViewerPage>
   @override
   void initState() {
     super.initState();
+    // Hold ~36 screen-sized decoded frames so rapid swipes don't evict.
+    PaintingBinding.instance.imageCache.maximumSizeBytes = 300 << 20;
     final state = widget.galleryBloc.state;
     if (state is PhotoViewing) {
       _pageController = PageController(initialPage: state.currentIndex);
-      _PhotoImageCache.preload(state.photos, state.currentIndex);
     } else {
       _pageController = PageController(initialPage: 0);
     }
@@ -141,13 +174,16 @@ class _PhotoViewerPageState extends State<PhotoViewerPage>
                   controller: _pageController,
                   itemCount: state.photos.length,
                   onPageChanged: (index) {
-                    _PhotoImageCache.preload(state.photos, index);
                     widget.galleryBloc.add(
                       ViewPhoto(photo: state.photos[index], index: index),
                     );
                   },
                   itemBuilder: (context, index) {
-                    return _CachedPhotoViewerItem(photo: state.photos[index]);
+                    return _CachedPhotoViewerItem(
+                      photo: state.photos[index],
+                      photos: state.photos,
+                      currentIndex: index,
+                    );
                   },
                 );
               },
@@ -370,50 +406,76 @@ class _PhotoViewerPageState extends State<PhotoViewerPage>
 /// Uses pre-loaded images from cache for instant display
 class _CachedPhotoViewerItem extends StatefulWidget {
   final Photo photo;
+  final List<Photo> photos;
+  final int currentIndex;
 
-  const _CachedPhotoViewerItem({required this.photo});
+  const _CachedPhotoViewerItem({
+    required this.photo,
+    required this.photos,
+    required this.currentIndex,
+  });
 
   @override
   State<_CachedPhotoViewerItem> createState() => _CachedPhotoViewerItemState();
 }
 
 class _CachedPhotoViewerItemState extends State<_CachedPhotoViewerItem> {
-  late ImageProvider _imageProvider;
+  MemoryImage? _memoryImage;
+  bool _hasPreloadedAdjacent = false;
 
   @override
   void initState() {
     super.initState();
+    _initImage();
+  }
+
+  Future<void> _initImage() async {
     final cached = _PhotoImageCache.get(widget.photo.path);
     if (cached != null) {
-      _imageProvider = cached;
+      _memoryImage = cached;
     } else {
-      _imageProvider = FileImage(File(widget.photo.path));
-      _PhotoImageCache.set(widget.photo.path, _imageProvider);
+      if (!mounted) return;
+      await _PhotoImageCache.loadPhoto(widget.photo.path, context);
+      _memoryImage = _PhotoImageCache.get(widget.photo.path);
+    }
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_hasPreloadedAdjacent) {
+      _hasPreloadedAdjacent = true;
+      _PhotoImageCache.preloadAdjacent(
+        widget.photos,
+        widget.currentIndex,
+        context,
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return InteractiveViewer(
-      minScale: 1.0,
-      maxScale: 4.0,
-      child: Center(
-        child: Image(
-          image: _imageProvider,
-          fit: BoxFit.contain,
-          errorBuilder: (context, error, stackTrace) {
-            return Container(
-              color: AppColors.surfaceVariant,
-              child: const Center(
-                child: Icon(
-                  Icons.broken_image,
-                  size: 64,
-                  color: AppColors.onSurfaceVariant,
-                ),
+    if (_memoryImage == null) {
+      return Container(color: Colors.black);
+    }
+    return Center(
+      child: Image(
+        image: _PhotoImageCache.providerFor(_memoryImage!, context),
+        fit: BoxFit.contain,
+        gaplessPlayback: true,
+        errorBuilder: (context, error, stackTrace) {
+          return Container(
+            color: AppColors.surfaceVariant,
+            child: const Center(
+              child: Icon(
+                Icons.broken_image,
+                size: 64,
+                color: AppColors.onSurfaceVariant,
               ),
-            );
-          },
-        ),
+            ),
+          );
+        },
       ),
     );
   }
