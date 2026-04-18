@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:klik/core/di/injection_container.dart';
 import 'package:klik/core/theme/app_colors.dart';
+import 'package:klik/core/utils/lru_cache.dart';
 import 'package:klik/features/gallery/domain/entities/photo.dart';
 import 'package:klik/features/gallery/domain/entities/photo_metadata.dart';
 import 'package:klik/features/gallery/domain/usecases/get_photo_metadata.dart';
@@ -19,10 +20,15 @@ import 'package:klik/features/gallery/presentation/bloc/gallery_state.dart';
 class _PhotoImageCache {
   _PhotoImageCache._();
 
-  static final Map<String, MemoryImage> _cache = {};
   static const int preloadRange = 3;
+  // Caps byte-level memory at ~20 JPEGs (roughly 60–80 MB for typical phone
+  // photos) — well above the ±3 preload working set, so back-swipes still hit.
+  static const int _cacheCapacity = 20;
 
-  static MemoryImage? get(String path) => _cache[path];
+  static final LruCache<String, MemoryImage> _cache =
+      LruCache<String, MemoryImage>(capacity: _cacheCapacity);
+
+  static MemoryImage? get(String path) => _cache.get(path);
 
   /// Wrap [mem] with a ResizeImage sized to the screen so the decoded GPU
   /// texture matches the device pixel grid and so preload + display use the
@@ -65,7 +71,7 @@ class _PhotoImageCache {
       if (!await file.exists()) return;
       final bytes = await file.readAsBytes();
       final mem = MemoryImage(bytes);
-      _cache[path] = mem;
+      _cache.put(path, mem);
       if (context.mounted) {
         await precacheImage(providerFor(mem, context), context);
       }
