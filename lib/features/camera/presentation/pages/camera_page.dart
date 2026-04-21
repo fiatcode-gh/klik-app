@@ -2,7 +2,6 @@ import 'package:camera/camera.dart' hide FlashMode;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:klik/core/di/injection_container.dart';
 import 'package:klik/core/theme/app_colors.dart';
 import 'package:klik/features/camera/domain/entities/flash_mode.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_bloc.dart';
@@ -12,9 +11,6 @@ import 'package:klik/features/camera/presentation/widgets/camera_preview_widget.
 import 'package:klik/features/camera/presentation/widgets/capture_button.dart';
 import 'package:klik/features/camera/presentation/widgets/flash_toggle_button.dart';
 import 'package:klik/features/camera/presentation/widgets/gallery_thumbnail_button.dart';
-import 'package:klik/features/gallery/presentation/bloc/gallery_bloc.dart';
-import 'package:klik/features/gallery/presentation/bloc/gallery_event.dart';
-import 'package:klik/features/gallery/presentation/pages/gallery_page.dart';
 
 class CameraPage extends StatefulWidget {
   final CameraBloc cameraBloc;
@@ -61,19 +57,6 @@ class _CameraPageState extends State<CameraPage>
   void _triggerFlash() {
     setState(() => _showFlash = true);
     _flashController.forward(from: 0);
-  }
-
-  void _openGallery() {
-    final galleryBloc = sl<GalleryBloc>();
-    galleryBloc.add(const RefreshPhotos());
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => BlocProvider.value(
-          value: galleryBloc,
-          child: GalleryPage(galleryBloc: galleryBloc),
-        ),
-      ),
-    );
   }
 
   @override
@@ -128,11 +111,6 @@ class _CameraPageState extends State<CameraPage>
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        TextButton(
-                          onPressed: _openGallery,
-                          child: const Text('Go to Gallery'),
-                        ),
-                        const SizedBox(width: 16),
                         ElevatedButton(
                           onPressed: () {
                             _cameraBloc.add(const InitializeCameraEvent());
@@ -247,10 +225,6 @@ class _CameraPageState extends State<CameraPage>
               ),
               GalleryThumbnailButton(
                 lastPhotoPath: lastPhotoPath,
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  _openGallery();
-                },
               ),
             ],
           ),
