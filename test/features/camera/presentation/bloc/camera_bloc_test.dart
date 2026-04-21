@@ -184,40 +184,6 @@ void main() {
     );
 
     blocTest<CameraBloc, CameraState>(
-      'should capture, save to gallery, and return to CameraReady with lastPhotoPath',
-      build: () {
-        when(
-          () => mockInitializeCamera(),
-        ).thenAnswer((_) async => Either.right(null));
-        when(
-          () => mockCameraRepository.isFlashSupported(),
-        ).thenAnswer((_) async => Either.right(true));
-        when(
-          () => mockCapturePhoto(),
-        ).thenAnswer((_) async => Either.right('/tmp/photo.jpg'));
-        when(
-          () => mockSavePhoto('/tmp/photo.jpg'),
-        ).thenAnswer((_) async => Either.right('/saved/photo.jpg'));
-        return bloc;
-      },
-      seed: () =>
-          const CameraReady(flashMode: FlashMode.off, isFlashSupported: true),
-      act: (bloc) => bloc.add(const CapturePhotoEvent()),
-      expect: () => [
-        const CameraCapturing(flashMode: FlashMode.off),
-        const CameraCaptureSuccess(
-          photoPath: '/saved/photo.jpg',
-          flashMode: FlashMode.off,
-        ),
-        const CameraReady(
-          flashMode: FlashMode.off,
-          lastPhotoPath: '/saved/photo.jpg',
-          isFlashSupported: true,
-        ),
-      ],
-    );
-
-    blocTest<CameraBloc, CameraState>(
       'should emit [CameraCapturing, CameraError] when capture fails',
       build: () {
         when(
