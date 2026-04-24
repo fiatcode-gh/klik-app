@@ -42,14 +42,14 @@ class _CaptureButtonState extends State<CaptureButton>
 
   Future<void> _handleTap() async {
     if (widget.isCapturing) return;
-    debugPrint('CaptureButton tapped!');
+    debugPrint('[Vibration] CaptureButton tapped!');
     final hasVibrator = await Vibration.hasVibrator();
-    debugPrint('hasVibrator: $hasVibrator');
+    debugPrint('[Vibration] hasVibrator: $hasVibrator');
     if (hasVibrator == true) {
-      debugPrint('Vibrating!');
+      debugPrint('[Vibration] Vibrating!');
       Vibration.vibrate(duration: 50);
     } else {
-      debugPrint('No vibrator available');
+      debugPrint('[Vibration] No vibrator available');
     }
     widget.onTap();
   }
