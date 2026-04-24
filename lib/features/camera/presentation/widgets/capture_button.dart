@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:klik/core/theme/app_colors.dart';
+import 'package:flutter/services.dart';
 import 'package:klik/core/theme/cinematic_decorations.dart';
 
 class CaptureButton extends StatefulWidget {
@@ -40,15 +40,21 @@ class _CaptureButtonState extends State<CaptureButton>
     super.dispose();
   }
 
+  void _handleTap() {
+    if (widget.isCapturing) return;
+    HapticFeedback.mediumImpact();
+    widget.onTap();
+  }
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: widget.isCapturing ? null : widget.onTap,
+      onTap: widget.isCapturing ? null : _handleTap,
       child: AnimatedBuilder(
         animation: _pulseAnimation,
         builder: (context, child) {
           return Transform.scale(
-            scale: widget.isCapturing ? 0.9 : _pulseAnimation.value,
+            scale: widget.isCapturing ? 0.85 : _pulseAnimation.value,
             child: child,
           );
         },
@@ -56,18 +62,6 @@ class _CaptureButtonState extends State<CaptureButton>
           width: 80,
           height: 80,
           decoration: CinematicDecorations.captureButtonGradient(),
-          child: widget.isCapturing
-              ? const Center(
-                  child: SizedBox(
-                    width: 30,
-                    height: 30,
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 3,
-                    ),
-                  ),
-                )
-              : null,
         ),
       ),
     );
