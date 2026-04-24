@@ -46,8 +46,8 @@ class _CaptureButtonState extends State<CaptureButton>
     final hasVibrator = await Vibration.hasVibrator();
     debugPrint('[Vibration] hasVibrator: $hasVibrator');
     if (hasVibrator == true) {
-      debugPrint('[Vibration] Vibrating!');
-      Vibration.vibrate(duration: 50);
+      debugPrint('[Vibration] Vibrating with duration=100, amplitude=255!');
+      Vibration.vibrate(duration: 100, amplitude: 255);
     } else {
       debugPrint('[Vibration] No vibrator available');
     }
