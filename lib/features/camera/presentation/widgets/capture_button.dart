@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:klik/core/theme/cinematic_decorations.dart';
+import 'package:vibration/vibration.dart';
 
 class CaptureButton extends StatefulWidget {
   final VoidCallback onTap;
@@ -40,9 +40,12 @@ class _CaptureButtonState extends State<CaptureButton>
     super.dispose();
   }
 
-  void _handleTap() {
+  Future<void> _handleTap() async {
     if (widget.isCapturing) return;
-    HapticFeedback.heavyImpact();
+    final hasVibrator = await Vibration.hasVibrator();
+    if (hasVibrator == true) {
+      Vibration.vibrate(duration: 50);
+    }
     widget.onTap();
   }
 
