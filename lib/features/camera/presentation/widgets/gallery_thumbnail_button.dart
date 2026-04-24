@@ -25,31 +25,33 @@ class GalleryThumbnailButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!_hasPhoto) {
-      return const SizedBox.shrink();
-    }
-
-    return GestureDetector(
-      onTap: () => _showLastPhotoBottomSheet(context),
-      child: Container(
-        width: 48,
-        height: 48,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: Colors.white24, width: 1),
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(7),
-          child: Image.file(
-            File(lastPhotoPath!),
-            fit: BoxFit.cover,
-            errorBuilder: (context, error, stackTrace) => Container(
-              color: Colors.grey[900],
-              child: const Icon(Icons.broken_image, color: Colors.white54),
-            ),
-          ),
+    // Always reserve space to prevent layout shift when photo appears
+    return Container(
+      width: 48,
+      height: 48,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(
+          color: _hasPhoto ? Colors.white24 : Colors.transparent,
+          width: 1,
         ),
       ),
+      child: _hasPhoto
+          ? GestureDetector(
+              onTap: () => _showLastPhotoBottomSheet(context),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(7),
+                child: Image.file(
+                  File(lastPhotoPath!),
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Container(
+                    color: Colors.grey[900],
+                    child: const Icon(Icons.broken_image, color: Colors.white54),
+                  ),
+                ),
+              ),
+            )
+          : null,
     );
   }
 }
