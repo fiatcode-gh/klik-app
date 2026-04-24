@@ -42,7 +42,7 @@ class _CaptureButtonState extends State<CaptureButton>
 
   void _handleTap() {
     if (widget.isCapturing) return;
-    HapticFeedback.mediumImpact();
+    HapticFeedback.heavyImpact();
     widget.onTap();
   }
 
