@@ -218,7 +218,6 @@ class _CameraPageState extends State<CameraPage>
               ),
               CaptureButton(
                 onTap: () {
-                  HapticFeedback.mediumImpact();
                   _cameraBloc.add(const CapturePhotoEvent());
                 },
                 isCapturing: isCapturing,
