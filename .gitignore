@@ -50,3 +50,6 @@ skills-lock.json
 
 # Local planning scratch — not part of project documentation
 .opencode/plans/
+
+# FVM Version Cache
+.fvm/
