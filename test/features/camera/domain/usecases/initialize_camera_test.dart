@@ -20,11 +20,11 @@ void main() {
     test('should initialize camera through repository', () async {
       when(
         () => mockRepository.initialize(),
-      ).thenAnswer((_) async => Either.right(null));
+      ).thenAnswer((_) async => right(null));
 
       final result = await usecase();
 
-      expect(result, Either.right(null));
+      expect(result, right(null));
       verify(() => mockRepository.initialize()).called(1);
       verifyNoMoreInteractions(mockRepository);
     });
@@ -32,14 +32,14 @@ void main() {
     test('should return CameraFailure when initialization fails', () async {
       when(() => mockRepository.initialize()).thenAnswer(
         (_) async =>
-            Either.left(CameraFailure(message: 'Camera not available')),
+            left(CameraFailure(message: 'Camera not available')),
       );
 
       final result = await usecase();
 
       expect(
         result,
-        Either.left(CameraFailure(message: 'Camera not available')),
+        left(CameraFailure(message: 'Camera not available')),
       );
       verify(() => mockRepository.initialize()).called(1);
     });

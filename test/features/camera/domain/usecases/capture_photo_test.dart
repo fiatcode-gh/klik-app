@@ -21,23 +21,23 @@ void main() {
       const testPath = '/path/to/photo.jpg';
       when(
         () => mockRepository.capturePhoto(),
-      ).thenAnswer((_) async => Either.right(testPath));
+      ).thenAnswer((_) async => right(testPath));
 
       final result = await usecase();
 
-      expect(result, Either.right(testPath));
+      expect(result, right(testPath));
       verify(() => mockRepository.capturePhoto()).called(1);
       verifyNoMoreInteractions(mockRepository);
     });
 
     test('should return CameraFailure when capture fails', () async {
       when(() => mockRepository.capturePhoto()).thenAnswer(
-        (_) async => Either.left(CameraFailure(message: 'Capture failed')),
+        (_) async => left(CameraFailure(message: 'Capture failed')),
       );
 
       final result = await usecase();
 
-      expect(result, Either.left(CameraFailure(message: 'Capture failed')));
+      expect(result, left(CameraFailure(message: 'Capture failed')));
       verify(() => mockRepository.capturePhoto()).called(1);
     });
   });

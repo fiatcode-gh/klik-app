@@ -21,11 +21,11 @@ void main() {
     test('should set flash mode on', () async {
       when(
         () => mockRepository.setFlashMode(FlashMode.on),
-      ).thenAnswer((_) async => Either.right(null));
+      ).thenAnswer((_) async => right(null));
 
       final result = await usecase(FlashMode.on);
 
-      expect(result, Either.right(null));
+      expect(result, right(null));
       verify(() => mockRepository.setFlashMode(FlashMode.on)).called(1);
       verifyNoMoreInteractions(mockRepository);
     });
@@ -33,35 +33,35 @@ void main() {
     test('should set flash mode off', () async {
       when(
         () => mockRepository.setFlashMode(FlashMode.off),
-      ).thenAnswer((_) async => Either.right(null));
+      ).thenAnswer((_) async => right(null));
 
       final result = await usecase(FlashMode.off);
 
-      expect(result, Either.right(null));
+      expect(result, right(null));
       verify(() => mockRepository.setFlashMode(FlashMode.off)).called(1);
     });
 
     test('should set flash mode auto', () async {
       when(
         () => mockRepository.setFlashMode(FlashMode.auto),
-      ).thenAnswer((_) async => Either.right(null));
+      ).thenAnswer((_) async => right(null));
 
       final result = await usecase(FlashMode.auto);
 
-      expect(result, Either.right(null));
+      expect(result, right(null));
       verify(() => mockRepository.setFlashMode(FlashMode.auto)).called(1);
     });
 
     test('should return CameraFailure when setting flash mode fails', () async {
       when(() => mockRepository.setFlashMode(FlashMode.on)).thenAnswer(
-        (_) async => Either.left(CameraFailure(message: 'Flash not supported')),
+        (_) async => left(CameraFailure(message: 'Flash not supported')),
       );
 
       final result = await usecase(FlashMode.on);
 
       expect(
         result,
-        Either.left(CameraFailure(message: 'Flash not supported')),
+        left(CameraFailure(message: 'Flash not supported')),
       );
     });
   });
