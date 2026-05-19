@@ -23,7 +23,7 @@ class PhotoRepositoryImpl implements PhotoRepository {
     try {
       final file = File(photoPath);
       if (!await file.exists()) {
-        return const Left(StorageFailure(message: 'Photo not found'));
+        return left(const StorageFailure(message: 'Photo not found'));
       }
 
       final result = await SharePlus.instance.share(
@@ -35,12 +35,12 @@ class PhotoRepositoryImpl implements PhotoRepository {
 
       if (result.status == ShareResultStatus.success ||
           result.status == ShareResultStatus.dismissed) {
-        return const Right(null);
+        return right(null);
       }
 
-      return const Left(StorageFailure(message: 'Failed to share photo'));
+      return left(const StorageFailure(message: 'Failed to share photo'));
     } catch (e) {
-      return Left(StorageFailure(message: e.toString()));
+      return left(StorageFailure(message: e.toString()));
     }
   }
 
@@ -49,18 +49,18 @@ class PhotoRepositoryImpl implements PhotoRepository {
     try {
       final file = File(photoPath);
       if (!await file.exists()) {
-        return const Left(StorageFailure(message: 'Photo not found'));
+        return left(const StorageFailure(message: 'Photo not found'));
       }
 
       await Clipboard.setData(ClipboardData(text: photoPath));
 
-      return const Right(null);
+      return right(null);
     } on PlatformException catch (e) {
-      return Left(
+      return left(
         StorageFailure(message: e.message ?? 'Failed to copy to clipboard'),
       );
     } catch (e) {
-      return Left(StorageFailure(message: e.toString()));
+      return left(StorageFailure(message: e.toString()));
     }
   }
 }

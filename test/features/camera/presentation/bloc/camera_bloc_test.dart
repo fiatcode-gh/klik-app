@@ -75,10 +75,10 @@ void main() {
       build: () {
         when(
           () => mockInitializeCamera(),
-        ).thenAnswer((_) async => Either.right(null));
+        ).thenAnswer((_) async => right(null));
         when(
           () => mockCameraRepository.isFlashSupported(),
-        ).thenAnswer((_) async => Either.right(true));
+        ).thenAnswer((_) async => right(true));
         return bloc;
       },
       act: (bloc) => bloc.add(const InitializeCameraEvent()),
@@ -97,7 +97,7 @@ void main() {
       build: () {
         when(() => mockInitializeCamera()).thenAnswer(
           (_) async =>
-              Either.left(CameraFailure(message: 'Camera not available')),
+              left(CameraFailure(message: 'Camera not available')),
         );
         return bloc;
       },
@@ -113,10 +113,10 @@ void main() {
       build: () {
         when(
           () => mockInitializeCamera(),
-        ).thenAnswer((_) async => Either.right(null));
+        ).thenAnswer((_) async => right(null));
         when(
           () => mockCameraRepository.isFlashSupported(),
-        ).thenAnswer((_) async => Either.right(false));
+        ).thenAnswer((_) async => right(false));
         return bloc;
       },
       seed: () => const CameraInitial(),
@@ -132,13 +132,13 @@ void main() {
       build: () {
         when(
           () => mockInitializeCamera(),
-        ).thenAnswer((_) async => Either.right(null));
+        ).thenAnswer((_) async => right(null));
         when(
           () => mockCameraRepository.isFlashSupported(),
-        ).thenAnswer((_) async => Either.right(true));
+        ).thenAnswer((_) async => right(true));
         when(
           () => mockSetFlashMode(FlashMode.on),
-        ).thenAnswer((_) async => Either.right(null));
+        ).thenAnswer((_) async => right(null));
         return bloc;
       },
       seed: () =>
@@ -154,7 +154,7 @@ void main() {
       build: () {
         when(
           () => mockSetFlashMode(FlashMode.auto),
-        ).thenAnswer((_) async => Either.right(null));
+        ).thenAnswer((_) async => right(null));
         return bloc;
       },
       seed: () =>
@@ -170,7 +170,7 @@ void main() {
       build: () {
         when(() => mockSetFlashMode(FlashMode.on)).thenAnswer(
           (_) async =>
-              Either.left(CameraFailure(message: 'Flash not available')),
+              left(CameraFailure(message: 'Flash not available')),
         );
         return bloc;
       },
@@ -188,12 +188,12 @@ void main() {
       build: () {
         when(
           () => mockInitializeCamera(),
-        ).thenAnswer((_) async => Either.right(null));
+        ).thenAnswer((_) async => right(null));
         when(
           () => mockCameraRepository.isFlashSupported(),
-        ).thenAnswer((_) async => Either.right(true));
+        ).thenAnswer((_) async => right(true));
         when(() => mockCapturePhoto()).thenAnswer(
-          (_) async => Either.left(CameraFailure(message: 'Capture failed')),
+          (_) async => left(CameraFailure(message: 'Capture failed')),
         );
         return bloc;
       },

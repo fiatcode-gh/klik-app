@@ -48,7 +48,7 @@ class CameraLocalDataSource implements CameraControllerProvider {
       final hasCameraPermission = await _permissionService
           .requestCameraPermission();
       if (!hasCameraPermission) {
-        return Either.left(
+        return left(
           PermissionFailure(message: 'Camera permission denied'),
         );
       }
@@ -56,7 +56,7 @@ class CameraLocalDataSource implements CameraControllerProvider {
       _cameras = await availableCameras();
 
       if (_cameras.isEmpty) {
-        return Either.left(CameraFailure(message: 'No cameras available'));
+        return left(CameraFailure(message: 'No cameras available'));
       }
 
       final backCamera = _cameras.firstWhere(
@@ -81,13 +81,13 @@ class CameraLocalDataSource implements CameraControllerProvider {
         // Flash might not be supported, ignore
       }
 
-      return Either.right(null);
+      return right(null);
     } on CameraException catch (e) {
-      return Either.left(
+      return left(
         CameraFailure(message: e.description ?? 'Camera initialization failed'),
       );
     } catch (e) {
-      return Either.left(CameraFailure(message: e.toString()));
+      return left(CameraFailure(message: e.toString()));
     }
   }
 
@@ -96,22 +96,22 @@ class CameraLocalDataSource implements CameraControllerProvider {
       await _controller?.dispose();
       _controller = null;
       _isFlashSupported = false;
-      return Either.right(null);
+      return right(null);
     } catch (e) {
-      return Either.left(CameraFailure(message: e.toString()));
+      return left(CameraFailure(message: e.toString()));
     }
   }
 
   Future<Either<Failure, void>> setFlashMode(domain.FlashMode mode) async {
     try {
       if (_controller == null || !_controller!.value.isInitialized) {
-        return Either.left(CameraFailure(message: 'Camera not initialized'));
+        return left(CameraFailure(message: 'Camera not initialized'));
       }
 
       await _controller!.setFlashMode(_mapFlashMode(mode));
-      return Either.right(null);
+      return right(null);
     } on CameraException catch (e) {
-      return Either.left(
+      return left(
         CameraFailure(message: e.description ?? 'Failed to set flash mode'),
       );
     }
@@ -120,13 +120,13 @@ class CameraLocalDataSource implements CameraControllerProvider {
   Future<Either<Failure, domain.FlashMode>> getFlashMode() async {
     try {
       if (_controller == null || !_controller!.value.isInitialized) {
-        return Either.left(CameraFailure(message: 'Camera not initialized'));
+        return left(CameraFailure(message: 'Camera not initialized'));
       }
 
       final mode = _controller!.value.flashMode;
-      return Either.right(_mapToDomainFlashMode(mode));
+      return right(_mapToDomainFlashMode(mode));
     } on CameraException catch (e) {
-      return Either.left(
+      return left(
         CameraFailure(message: e.description ?? 'Failed to get flash mode'),
       );
     }
@@ -135,22 +135,22 @@ class CameraLocalDataSource implements CameraControllerProvider {
   Future<Either<Failure, String>> capturePhoto() async {
     try {
       if (_controller == null || !_controller!.value.isInitialized) {
-        return Either.left(CameraFailure(message: 'Camera not initialized'));
+        return left(CameraFailure(message: 'Camera not initialized'));
       }
 
       final XFile image = await _controller!.takePicture();
-      return Either.right(image.path);
+      return right(image.path);
     } on CameraException catch (e) {
-      return Either.left(
+      return left(
         CameraFailure(message: e.description ?? 'Failed to capture photo'),
       );
     } catch (e) {
-      return Either.left(CameraFailure(message: e.toString()));
+      return left(CameraFailure(message: e.toString()));
     }
   }
 
   Future<Either<Failure, bool>> isFlashSupported() async {
-    return Either.right(_isFlashSupported);
+    return right(_isFlashSupported);
   }
 
   Future<bool> _checkFlashSupport() async {
