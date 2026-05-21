@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:android_intent_plus/android_intent.dart';
+import 'package:android_intent_plus/flag.dart';
 import 'package:flutter/material.dart';
 import 'package:open_filex/open_filex.dart';
 import 'package:share_plus/share_plus.dart';
@@ -153,13 +154,15 @@ class _LastPhotoBottomSheet extends StatelessWidget {
   }
 
   Future<void> _openGallery(BuildContext context) async {
-    // Try to open the system gallery in folder/album view. This MIME type
-    // ("directory of images") is the most reliable cross-Android way to
-    // land users at the gallery's folder list, where Klik appears
-    // alongside Camera, Screenshots, etc.
+    // Launch the user's default gallery app in normal browse mode — same as
+    // tapping its launcher icon. ACTION_VIEW with a directory MIME goes into
+    // picker mode on many devices (broken navigation, waiting for an image
+    // selection to return). ACTION_MAIN + CATEGORY_APP_GALLERY is the
+    // documented browse-mode entry point. Klik appears in the album list.
     const intent = AndroidIntent(
-      action: 'android.intent.action.VIEW',
-      type: 'vnd.android.cursor.dir/image',
+      action: 'android.intent.action.MAIN',
+      category: 'android.intent.category.APP_GALLERY',
+      flags: <int>[Flag.FLAG_ACTIVITY_NEW_TASK],
     );
     try {
       await intent.launch();
@@ -167,8 +170,8 @@ class _LastPhotoBottomSheet extends StatelessWidget {
     } catch (_) {
       // Fall through to single-file fallback.
     }
-    // Fallback: if no gallery app handled the directory intent, open the
-    // most recently saved photo. The user gets context but not the album.
+    // Fallback: if no gallery app handled the launch intent, open the most
+    // recently saved photo in the file viewer.
     final path = savedFilePath;
     if (path == null || path.isEmpty) return;
     await OpenFilex.open(path);
