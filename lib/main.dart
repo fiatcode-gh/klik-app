@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:klik/app.dart';
 import 'package:klik/core/di/injection_container.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  initDependencies();
+  await initDependencies();
   runApp(const KlikApp());
 }

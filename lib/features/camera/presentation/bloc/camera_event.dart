@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:klik/features/camera/domain/entities/flash_mode.dart';
+import 'package:klik/features/camera_settings/domain/entities/camera_style.dart';
 
 abstract class CameraEvent extends Equatable {
   const CameraEvent();
@@ -30,5 +31,10 @@ class SetFlashModeEvent extends CameraEvent {
 }
 
 class CapturePhotoEvent extends CameraEvent {
-  const CapturePhotoEvent();
+  final CameraStyle? style;
+
+  const CapturePhotoEvent({this.style});
+
+  @override
+  List<Object?> get props => [style];
 }

@@ -87,6 +87,8 @@ Core shared code lives in `lib/core/` (theme, errors, DI, utils, services).
 
 5. **Theme:** Dark theme only (`AppTheme.dark` in `lib/core/theme/app_theme.dart`). Colors defined in `app_colors.dart`.
 
+6. **CameraSettings & film emulation:** `camera_settings` feature owns the Format (JPEG/RAW) and Style (5 film looks) selection, persisted to SharedPreferences. Live preview uses `FragmentProgram` (`assets/shaders/film_emulation.frag`, level-12 HaldCLUT) + `AnimatedSampler` from `flutter_shaders` to sample a HaldCLUT PNG from `assets/film_luts/`. JPEG bake-in re-runs the same lookup on a worker isolate via the `image` package in `ApplyStyleToJpeg`. RAW capture is not yet implemented — selecting RAW falls back to JPEG without style and shows a one-shot snackbar.
+
 ---
 
 ## Common Pitfalls

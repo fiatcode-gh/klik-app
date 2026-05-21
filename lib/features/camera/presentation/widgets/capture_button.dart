@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:klik/core/theme/cinematic_decorations.dart';
-import 'package:vibration/vibration.dart';
 
 class CaptureButton extends StatefulWidget {
   final VoidCallback onTap;
@@ -40,24 +39,10 @@ class _CaptureButtonState extends State<CaptureButton>
     super.dispose();
   }
 
-  Future<void> _handleTap() async {
-    if (widget.isCapturing) return;
-    debugPrint('[Vibration] CaptureButton tapped!');
-    final hasVibrator = await Vibration.hasVibrator();
-    debugPrint('[Vibration] hasVibrator: $hasVibrator');
-    if (hasVibrator == true) {
-      debugPrint('[Vibration] Vibrating with duration=100, amplitude=255!');
-      Vibration.vibrate(duration: 100, amplitude: 255);
-    } else {
-      debugPrint('[Vibration] No vibrator available');
-    }
-    widget.onTap();
-  }
-
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
-      onTap: widget.isCapturing ? null : _handleTap,
+      onTap: widget.isCapturing ? null : widget.onTap,
       child: AnimatedBuilder(
         animation: _pulseAnimation,
         builder: (context, child) {
