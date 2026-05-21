@@ -13,7 +13,7 @@ import 'package:klik/features/camera_settings/presentation/widgets/style_scrolle
 class SettingsMenuDropdown extends StatelessWidget {
   final CameraSettingsState state;
   final ValueChanged<CaptureFormat> onFormatChanged;
-  final ValueChanged<CameraStyle> onStyleChanged;
+  final ValueChanged<CameraStyle?> onStyleChanged;
   final VoidCallback onDismiss;
 
   /// Distance from the right edge of the screen to the dropdown's right edge.
