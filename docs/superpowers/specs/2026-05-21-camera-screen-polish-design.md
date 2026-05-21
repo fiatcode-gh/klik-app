@@ -1,9 +1,10 @@
-# "Original" (no filter) as a first-class, default-selected style chip + reshape shutter button
+# Camera screen polish: "Original" style chip, reshaped shutter, developing-progress status
 
-This spec bundles two small, adjacent UI changes in the camera screen:
+This spec bundles three small, adjacent camera-screen changes:
 
-1. Add an "Original" chip to the style scroller and make it the visible default (primary change).
-2. Reshape the shutter button from an 80×80 circle into a wider rounded rectangle whose corner radius matches the viewfinder (secondary change).
+1. Add an "Original" chip to the style scroller and make it the visible default.
+2. Reshape the shutter button from an 80×80 circle into a wider rounded rectangle whose corner radius matches the viewfinder.
+3. Surface in-flight develop progress in the existing top status text ("Developing…" / "Developing N photos…").
 
 ---
 
@@ -143,9 +144,106 @@ The decoration helper has one consumer (`CaptureButton`), so editing it in place
 
 ---
 
+## Part 3 — Developing-progress in top status text
+
+### Goal
+
+While the capture queue has work in flight, show a sustained "developing" message in the existing top status text. The message disappears silently when the queue drains. Errors (style-apply / save) continue to interrupt the sustained message as transient toasts and then fall back to it.
+
+### Current
+
+- `TopStatusController` (`lib/core/widgets/top_status_text.dart`) holds a single `ValueNotifier<String?>`. `show(text, duration)` sets the message and schedules a 2s auto-clear. Every `show()` cancels the previous timer.
+- Existing consumers: camera-init error (`camera_page.dart:86`), style-apply failure (`capture_queue.dart:102`), save failure (`capture_queue.dart:114`). All transient.
+- `CaptureQueue` already holds `_state: ValueNotifier<CaptureQueueState>` exposing in-flight captures and per-capture `QueuedCaptureState`.
+
+### Design
+
+#### Two-layer status (sticky + transient)
+
+`TopStatusController` becomes two-layered:
+
+- `_sticky: ValueNotifier<String?>` — sustained background status, no auto-clear.
+- `_transient: ValueNotifier<String?>` — the existing toast, auto-cleared after `duration`.
+- Effective public `message` notifier exposes `_transient.value ?? _sticky.value`. When the transient clears, the sticky re-surfaces automatically.
+
+API surface:
+
+```dart
+void show(String text, {Duration duration = defaultDuration});  // existing — transient
+void setSticky(String? text);                                    // new — sticky
+```
+
+`show()` keeps current semantics; existing callers do not change.
+
+Implementation note: the simplest shape is to keep one outward `ValueNotifier<String?> message` that gets recomputed whenever either layer changes — both layers internally call a `_recompute()` that sets `message.value = _transient ?? _sticky`. Avoids exposing layering to the widget.
+
+#### Driving sticky from CaptureQueue
+
+`CaptureQueue` already has `_topStatusController` injected. Add a private `_updateDevelopingStatus()` called after every state mutation (`enqueue` and `_transition`):
+
+```dart
+void _updateDevelopingStatus() {
+  final inFlight = _state.value.captures
+      .where((c) =>
+          c.state == QueuedCaptureState.pending ||
+          c.state == QueuedCaptureState.styling)
+      .length;
+  if (inFlight == 0) {
+    _topStatusController.setSticky(null);
+  } else if (inFlight == 1) {
+    _topStatusController.setSticky('Developing…');
+  } else {
+    _topStatusController.setSticky('Developing $inFlight photos…');
+  }
+}
+```
+
+In-flight count counts `pending` + `styling`. `completed` and `failed` are terminal and don't contribute. (Note: `completed` captures stay in `_state.captures` but don't affect the count — current code never prunes them, which is fine for this feature.)
+
+#### Error interruption — already works
+
+Errors fire `_topStatusController.show("Couldn't apply style")` / `"Couldn't save photo"`. With the two-layer model, the transient layer wins for 2s, then naturally falls back to the sticky "Developing N photos…" if the queue still has work, or to empty if it's drained.
+
+### Architecture impact
+
+```
+TopStatusController  ── adds setSticky(String?); message notifier becomes derived
+CaptureQueue         ── calls _updateDevelopingStatus() after enqueue + each _transition
+TopStatusText widget ── unchanged (still listens to controller.message)
+camera_page.dart     ── unchanged
+existing show() callers ── unchanged
+```
+
+### Testing
+
+- **`top_status_text_test.dart` (new or extend existing):**
+  - `setSticky('A')` → `message.value == 'A'`.
+  - `setSticky('A')` then `show('B')` → `message == 'B'` immediately; after `duration`, `message == 'A'`.
+  - `setSticky(null)` while transient active → transient still shows; after clear, `message == null`.
+  - `show('B')` then `setSticky('A')` while transient still active → `message == 'B'` until transient clears, then `'A'`.
+- **`capture_queue_test.dart`:**
+  - Enqueue one capture → sticky becomes "Developing…". Process completes → sticky becomes `null`.
+  - Enqueue 3 in quick succession → sticky becomes "Developing 3 photos…", then "Developing 2 photos…", "Developing…", `null` as each completes.
+  - Style failure on a single-capture queue → sticky was "Developing…", transient shows "Couldn't apply style", capture transitions to `failed`, sticky becomes `null`. (failed is terminal, so in-flight drops to 0.)
+- **Manual smoke:**
+  - Shoot one → "Developing…" appears at top, disappears when saved. Thumbnail updates.
+  - Shoot three fast → "Developing 3 photos…" → counts down as each finishes → disappears.
+  - Force a style-apply failure (if a debug hook exists) → transient error shows for 2s, then the developing message is back (if more in flight) or gone (if not).
+
+### Risk / tradeoffs
+
+- **Polling vs reactive.** `_updateDevelopingStatus()` is called imperatively from CaptureQueue at every state mutation — same places that already mutate `_state`. Could alternatively listen to `_state` and recompute, but listening to your own notifier from inside a class that owns it is awkward; imperative calls are simpler and the call sites are few (one in `enqueue`, one in `_transition`).
+- **"Developing…" vs other languages.** Hardcoded English string, matching the existing error strings in the same file. i18n is out of scope and would be a separate sweep across all status strings.
+- **Sticky stuck on app backgrounding mid-capture.** If the OS kills the app while styling is happening, the sticky message is lost with the rest of process state — no leakage, just resets to empty on next launch. Aligns with the existing persistent-queue-on-kill TODO.
+
+---
+
 ## Out of scope
 
 - Persisted-queue-on-app-kill recovery (separate open TODO in journal `2026_05_21`).
 - Any change to which film emulations are offered.
 - Reordering, grouping, or renaming the existing LUT chips.
 - Visual changes to the flash button or gallery thumbnail button — only the shutter is reshaped.
+- Success toast when the queue drains (explicitly declined — the silent disappearance is the success signal).
+- Pruning `completed` captures from `CaptureQueueState` — separate concern; doesn't affect the developing-count semantics either way.
+- Internationalisation of status strings.
