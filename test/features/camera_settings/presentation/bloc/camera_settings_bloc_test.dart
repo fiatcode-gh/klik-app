@@ -97,4 +97,13 @@ void main() {
     act: (b) => b.add(const CloseMenuEvent()),
     expect: () => [const CameraSettingsState()],
   );
+
+  blocTest<CameraSettingsBloc, CameraSettingsState>(
+    'SelectStyleEvent(null) clears style and persists null',
+    build: () => CameraSettingsBloc(repository: repo),
+    seed: () => const CameraSettingsState(style: CameraStyle.s2_02),
+    act: (b) => b.add(const SelectStyleEvent(null)),
+    expect: () => [const CameraSettingsState()],
+    verify: (_) => verify(() => repo.saveStyle(null)).called(1),
+  );
 }
