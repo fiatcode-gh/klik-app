@@ -1,10 +1,11 @@
 # Camera screen polish: "Original" style chip, reshaped shutter, developing-progress status
 
-This spec bundles three small, adjacent camera-screen changes:
+This spec bundles small, adjacent camera-screen changes:
 
 1. Add an "Original" chip to the style scroller and make it the visible default.
 2. Reshape the shutter button from an 80×80 circle into a wider rounded rectangle whose corner radius matches the viewfinder.
 3. Surface in-flight develop progress in the existing top status text ("Developing…" / "Developing N photos…").
+4. Inline the status text into the page flow (drop the floating capsule, reposition between viewfinder and controls), add a 1s minimum sticky-visible floor, and flatten the shutter button to a solid color.
 
 ---
 
@@ -235,6 +236,53 @@ existing show() callers ── unchanged
 - **Polling vs reactive.** `_updateDevelopingStatus()` is called imperatively from CaptureQueue at every state mutation — same places that already mutate `_state`. Could alternatively listen to `_state` and recompute, but listening to your own notifier from inside a class that owns it is awkward; imperative calls are simpler and the call sites are few (one in `enqueue`, one in `_transition`).
 - **"Developing…" vs other languages.** Hardcoded English string, matching the existing error strings in the same file. i18n is out of scope and would be a separate sweep across all status strings.
 - **Sticky stuck on app backgrounding mid-capture.** If the OS kills the app while styling is happening, the sticky message is lost with the rest of process state — no leakage, just resets to empty on next launch. Aligns with the existing persistent-queue-on-kill TODO.
+
+---
+
+## Part 4 — Inline status, 1s minimum visibility, flat shutter
+
+After the initial three parts landed, the camera screen still had three issues:
+
+- The status text floats over the viewfinder as a dark pill — visually disconnected from the page.
+- A capture with no filter applied processes so fast that "Developing…" appears for a split second and barely registers.
+- The radial-gradient shutter, while in line with the original cinematic theme, feels overdesigned alongside the simpler chip + status row.
+
+### 4a — Strip the floating capsule from `TopStatusText`
+
+In `lib/core/widgets/top_status_text.dart`, the `TopStatusText` widget currently wraps the message text in a dark-pill `Container` (black 75% alpha, 16px border-radius, horizontal margin 24, vertical margin 8, padding 16×8). Replace the container with the text directly — same `AnimatedSwitcher` fade-in/out, same white 14pt text style — so it reads as inline page content, not a floating bubble.
+
+### 4b — Reposition the status text inline in `camera_page.dart`
+
+Drop the `Positioned(top: safeArea + 64, …)` overlay at the top of the Stack. Insert `TopStatusText` instead as a sibling in the main `Column`, between the viewfinder `Expanded` and the bottom controls `Container`. Wrap it in a fixed `SizedBox(height: 32)` so the layout doesn't jitter when the message appears or disappears (the widget collapses to `SizedBox.shrink()` when null).
+
+### 4c — 1-second minimum sticky-visible floor in `TopStatusController`
+
+For unfiltered captures the queue drains in well under a second, so the sticky message flickers on and off before the user can read it. Enforce a minimum visible duration:
+
+- When sticky transitions `null → text`, record `_stickyShownAt = DateTime.now()`.
+- When `setSticky(null)` is called, compute `elapsed = now − _stickyShownAt`. If `elapsed >= 1s`, clear immediately. If `elapsed < 1s`, schedule a `Timer` for the remaining time; the actual `_sticky = null` + `_recompute()` happens when the timer fires.
+- A subsequent `setSticky(non-null)` while a deferred clear is pending cancels the timer.
+- Transitions between non-null values (`"Developing…"` → `"Developing 2 photos…"`) do NOT reset the clock — the visible block is continuous.
+- `dispose()` cancels the pending-clear timer alongside the existing transient timer.
+
+`defaultDuration` and the transient `show()` path stay unchanged. The transient layer continues to win over the sticky layer when active.
+
+### 4d — Flat shutter
+
+In `lib/core/theme/cinematic_decorations.dart`, replace the shutter's `RadialGradient` + amber-glow + drop-shadow with a flat `AppColors.primary` fill. Keep the rounded-rectangle shape (`BorderRadius.circular(16)`) and the existing dimensions (112×72) from Task 4. Drop both `boxShadow` entries — flat means flat.
+
+### Test impact
+
+- `TopStatusController` test "setSticky(null) with no transient clears the message" must change: the immediate-clear assertion becomes a deferred-clear assertion. Add a new test confirming that the message stays visible until the 1s floor elapses, then clears automatically. Add a test that a non-null `setSticky` cancels the pending clear timer.
+- `CaptureQueue` tests are unaffected — the queue still calls `setSticky(null)` immediately on drain; the deferral is controller-side.
+- No new widget tests for the inline placement; the `Positioned` removal is mechanical and covered by manual smoke.
+- No tests for the flat-shutter visual change.
+
+### Out of scope (for Part 4)
+
+- Re-introducing a subtle elevation shadow on the flat shutter. If the user wants depth back after seeing it flat, that's a follow-up.
+- Configurable minimum-visibility duration. Hardcode 1s as a private constant.
+- Pulse-animation tweaks for the flat shutter.
 
 ---
 
