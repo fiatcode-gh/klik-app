@@ -15,7 +15,7 @@ void main() {
           body: SettingsMenuDropdown(
             state: const CameraSettingsState(
               format: CaptureFormat.jpeg,
-              style: CameraStyle.s2_01,
+              style: CameraStyle.s1_01,
             ),
             onFormatChanged: (_) {},
             onStyleChanged: (_) {},
@@ -30,7 +30,7 @@ void main() {
     expect(find.text('Format'), findsOneWidget);
     expect(find.text('Style'), findsOneWidget);
     expect(find.text('JPEG'), findsOneWidget);
-    expect(find.text('S2 01'), findsOneWidget);
+    expect(find.text('S1 01'), findsOneWidget);
   });
 
   testWidgets('Style row is disabled when format is RAW', (tester) async {
