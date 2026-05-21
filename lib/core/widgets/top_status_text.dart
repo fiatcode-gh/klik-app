@@ -3,17 +3,34 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 class TopStatusController {
+  /// Public, derived: `_transient ?? _sticky`. Widgets listen here only.
   final ValueNotifier<String?> message = ValueNotifier(null);
+
+  String? _transient;
+  String? _sticky;
   Timer? _clearTimer;
 
   static const Duration defaultDuration = Duration(seconds: 2);
 
   void show(String text, {Duration duration = defaultDuration}) {
     _clearTimer?.cancel();
-    message.value = text;
+    _transient = text;
+    _recompute();
     _clearTimer = Timer(duration, () {
-      message.value = null;
+      _transient = null;
+      _recompute();
     });
+  }
+
+  /// Sustained background status — no auto-clear. Pass `null` to clear it.
+  /// Transient messages from [show] still take precedence while they're active.
+  void setSticky(String? text) {
+    _sticky = text;
+    _recompute();
+  }
+
+  void _recompute() {
+    message.value = _transient ?? _sticky;
   }
 
   void dispose() {

@@ -33,6 +33,37 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 40));
       expect(ctl.message.value, isNull);
     });
+
+    test('setSticky() sets the message', () {
+      final ctl = TopStatusController();
+      ctl.setSticky('Developing…');
+      expect(ctl.message.value, 'Developing…');
+    });
+
+    test('transient show() wins over sticky while active', () async {
+      final ctl = TopStatusController();
+      ctl.setSticky('Developing…');
+      ctl.show('Saved', duration: const Duration(milliseconds: 50));
+      expect(ctl.message.value, 'Saved');
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      expect(ctl.message.value, 'Developing…');
+    });
+
+    test('clearing sticky while transient active still surfaces transient', () {
+      final ctl = TopStatusController();
+      ctl.setSticky('Developing…');
+      ctl.show('Saved', duration: const Duration(seconds: 5));
+      ctl.setSticky(null);
+      expect(ctl.message.value, 'Saved');
+    });
+
+    test('setSticky(null) with no transient clears the message', () {
+      final ctl = TopStatusController();
+      ctl.setSticky('Developing…');
+      expect(ctl.message.value, 'Developing…');
+      ctl.setSticky(null);
+      expect(ctl.message.value, isNull);
+    });
   });
 
   group('TopStatusText widget', () {
