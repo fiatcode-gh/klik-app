@@ -31,9 +31,9 @@ void main() {
     });
 
     test('should return CameraFailure when capture fails', () async {
-      when(() => mockRepository.capturePhoto()).thenAnswer(
-        (_) async => left(CameraFailure(message: 'Capture failed')),
-      );
+      when(
+        () => mockRepository.capturePhoto(),
+      ).thenAnswer((_) async => left(CameraFailure(message: 'Capture failed')));
 
       final result = await usecase();
 

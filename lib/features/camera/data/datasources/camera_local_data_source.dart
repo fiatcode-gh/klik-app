@@ -1,3 +1,5 @@
+import 'dart:developer' as developer;
+
 import 'package:camera/camera.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:klik/core/errors/failures.dart';
@@ -48,9 +50,7 @@ class CameraLocalDataSource implements CameraControllerProvider {
       final hasCameraPermission = await _permissionService
           .requestCameraPermission();
       if (!hasCameraPermission) {
-        return left(
-          PermissionFailure(message: 'Camera permission denied'),
-        );
+        return left(PermissionFailure(message: 'Camera permission denied'));
       }
 
       _cameras = await availableCameras();
@@ -138,7 +138,13 @@ class CameraLocalDataSource implements CameraControllerProvider {
         return left(CameraFailure(message: 'Camera not initialized'));
       }
 
+      final takePictureSw = Stopwatch()..start();
       final XFile image = await _controller!.takePicture();
+      takePictureSw.stop();
+      developer.log(
+        'stage=takePicture ms=${takePictureSw.elapsedMilliseconds}',
+        name: 'klik.capture_timing',
+      );
       return right(image.path);
     } on CameraException catch (e) {
       return left(

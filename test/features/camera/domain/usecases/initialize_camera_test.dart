@@ -31,16 +31,12 @@ void main() {
 
     test('should return CameraFailure when initialization fails', () async {
       when(() => mockRepository.initialize()).thenAnswer(
-        (_) async =>
-            left(CameraFailure(message: 'Camera not available')),
+        (_) async => left(CameraFailure(message: 'Camera not available')),
       );
 
       final result = await usecase();
 
-      expect(
-        result,
-        left(CameraFailure(message: 'Camera not available')),
-      );
+      expect(result, left(CameraFailure(message: 'Camera not available')));
       verify(() => mockRepository.initialize()).called(1);
     });
   });

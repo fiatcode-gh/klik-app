@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:klik/core/widgets/top_status_text.dart';
 import 'package:klik/features/camera/domain/entities/flash_mode.dart';
 import 'package:klik/features/camera/domain/repositories/camera_repository.dart';
 import 'package:klik/features/camera/domain/usecases/initialize_camera.dart'
@@ -9,29 +10,30 @@ import 'package:klik/features/camera/domain/usecases/set_flash_mode.dart'
     as usecase;
 import 'package:klik/features/camera/domain/usecases/dispose_camera.dart'
     as usecase;
-import 'package:klik/features/gallery/domain/usecases/save_photo.dart'
-    as usecase;
 import 'package:klik/features/camera/presentation/camera_controller_provider.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_event.dart';
 import 'package:klik/features/camera/presentation/bloc/camera_state.dart';
+import 'package:klik/features/capture_queue/domain/services/capture_queue.dart';
 
 class CameraBloc extends Bloc<CameraEvent, CameraState> {
   final usecase.InitializeCamera initializeCamera;
   final usecase.CapturePhoto capturePhoto;
   final usecase.SetFlashMode setFlashMode;
   final usecase.DisposeCamera disposeCamera;
-  final usecase.SavePhoto savePhoto;
   final CameraControllerProvider controllerProvider;
   final CameraRepository cameraRepository;
+  final CaptureQueue captureQueue;
+  final TopStatusController topStatusController;
 
   CameraBloc({
     required this.initializeCamera,
     required this.capturePhoto,
     required this.setFlashMode,
     required this.disposeCamera,
-    required this.savePhoto,
     required this.controllerProvider,
     required this.cameraRepository,
+    required this.captureQueue,
+    required this.topStatusController,
   }) : super(const CameraInitial()) {
     on<InitializeCameraEvent>(_onInitializeCamera);
     on<DisposeCameraEvent>(_onDisposeCamera);
@@ -127,33 +129,26 @@ class CameraBloc extends Bloc<CameraEvent, CameraState> {
     );
 
     final captureResult = await capturePhoto();
-
     await captureResult.fold(
-      (failure) async => emit(
-        CameraError(message: failure.message ?? 'Failed to capture photo'),
-      ),
-      (tempPath) async {
-        final saveResult = await savePhoto(tempPath);
-
-        await saveResult.fold(
-          (failure) async => emit(
-            CameraError(message: failure.message ?? 'Failed to save photo'),
+      (failure) async {
+        emit(
+          CameraError(message: failure.message ?? 'Failed to capture photo'),
+        );
+      },
+      (rawPath) async {
+        final id = captureQueue.enqueue(
+          rawJpegPath: rawPath,
+          style: event.style,
+        );
+        if (id == null) {
+          topStatusController.show('Queue full');
+        }
+        emit(
+          CameraReady(
+            flashMode: currentState.flashMode,
+            controller: currentState.controller,
+            isFlashSupported: currentState.isFlashSupported,
           ),
-          (savedPath) async {
-            emit(
-              CameraCaptureSuccess(
-                photoPath: savedPath,
-                flashMode: currentState.flashMode,
-              ),
-            );
-            emit(
-              CameraReady(
-                flashMode: currentState.flashMode,
-                controller: currentState.controller,
-                lastPhotoPath: savedPath,
-              ),
-            );
-          },
         );
       },
     );

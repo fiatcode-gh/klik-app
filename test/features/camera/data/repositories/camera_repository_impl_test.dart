@@ -19,22 +19,19 @@ void main() {
 
   group('CameraRepositoryImpl', () {
     group('initialize', () {
-      test(
-        'should return right(null) when initialization succeeds',
-        () async {
-          // Arrange
-          when(
-            () => mockDataSource.initialize(),
-          ).thenAnswer((_) async => right(null));
+      test('should return right(null) when initialization succeeds', () async {
+        // Arrange
+        when(
+          () => mockDataSource.initialize(),
+        ).thenAnswer((_) async => right(null));
 
-          // Act
-          final result = await repository.initialize();
+        // Act
+        final result = await repository.initialize();
 
-          // Assert
-          expect(result, right(null));
-          verify(() => mockDataSource.initialize()).called(1);
-        },
-      );
+        // Assert
+        expect(result, right(null));
+        verify(() => mockDataSource.initialize()).called(1);
+      });
 
       test('should propagate failure from data source', () async {
         // Arrange

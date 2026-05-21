@@ -59,10 +59,7 @@ void main() {
 
       final result = await usecase(FlashMode.on);
 
-      expect(
-        result,
-        left(CameraFailure(message: 'Flash not supported')),
-      );
+      expect(result, left(CameraFailure(message: 'Flash not supported')));
     });
   });
 }

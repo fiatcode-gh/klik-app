@@ -82,9 +82,7 @@ class GalleryLocalDataSource {
 
       final file = await asset.file;
       if (file == null) {
-        return left(
-          StorageFailure(message: 'Photo file not accessible'),
-        );
+        return left(StorageFailure(message: 'Photo file not accessible'));
       }
 
       final Photo photo = Photo(
@@ -106,9 +104,7 @@ class GalleryLocalDataSource {
     try {
       final PermissionState ps = await PhotoManager.requestPermissionExtend();
       if (!ps.hasAccess) {
-        return left(
-          PermissionFailure(message: 'Storage permission denied'),
-        );
+        return left(PermissionFailure(message: 'Storage permission denied'));
       }
 
       final timestamp = DateTime.now()
