@@ -11,6 +11,10 @@ class TopStatusController {
   Timer? _clearTimer;
 
   static const Duration defaultDuration = Duration(seconds: 2);
+  static const Duration _minStickyDuration = Duration(seconds: 1);
+
+  DateTime? _stickyShownAt;
+  Timer? _pendingStickyClearTimer;
 
   void show(String text, {Duration duration = defaultDuration}) {
     _clearTimer?.cancel();
@@ -24,9 +28,41 @@ class TopStatusController {
 
   /// Sustained background status — no auto-clear. Pass `null` to clear it.
   /// Transient messages from [show] still take precedence while they're active.
+  /// Once a sticky message becomes visible it stays for at least
+  /// [_minStickyDuration] even if [setSticky(null)] is called sooner.
   void setSticky(String? text) {
-    _sticky = text;
-    _recompute();
+    if (text != null) {
+      _pendingStickyClearTimer?.cancel();
+      _pendingStickyClearTimer = null;
+      // Only record the start time when transitioning from null → visible.
+      if (_sticky == null) {
+        _stickyShownAt = DateTime.now();
+      }
+      _sticky = text;
+      _recompute();
+    } else {
+      // null branch — request to clear.
+      if (_sticky == null) return; // already clear, no-op
+
+      final elapsed = DateTime.now().difference(_stickyShownAt!);
+      if (elapsed >= _minStickyDuration) {
+        // Floor already met — clear immediately.
+        _sticky = null;
+        _stickyShownAt = null;
+        _pendingStickyClearTimer?.cancel();
+        _pendingStickyClearTimer = null;
+        _recompute();
+      } else {
+        // Defer until the floor is reached.
+        _pendingStickyClearTimer?.cancel();
+        _pendingStickyClearTimer = Timer(_minStickyDuration - elapsed, () {
+          _sticky = null;
+          _stickyShownAt = null;
+          _pendingStickyClearTimer = null;
+          _recompute();
+        });
+      }
+    }
   }
 
   void _recompute() {
@@ -35,6 +71,7 @@ class TopStatusController {
 
   void dispose() {
     _clearTimer?.cancel();
+    _pendingStickyClearTimer?.cancel();
     message.dispose();
   }
 }
@@ -55,20 +92,8 @@ class TopStatusText extends StatelessWidget {
               FadeTransition(opacity: animation, child: child),
           child: msg == null
               ? const SizedBox.shrink(key: ValueKey('empty'))
-              : Container(
+              : KeyedSubtree(
                   key: ValueKey(msg),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  margin: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.75),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
                   child: Text(
                     msg,
                     style: const TextStyle(color: Colors.white, fontSize: 14),
