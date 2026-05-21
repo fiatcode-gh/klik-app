@@ -275,4 +275,89 @@ void main() {
       verify(() => topStatusController.show("Couldn't apply style")).called(1);
     },
   );
+
+  test('singular in-flight sets sticky to "Developing…"', () async {
+    final styleCompleter = Completer<Either<Failure, String>>();
+    when(
+      () => applyStyle(
+        jpegPath: any(named: 'jpegPath'),
+        style: any(named: 'style'),
+      ),
+    ).thenAnswer((_) => styleCompleter.future);
+    when(
+      () => savePhoto(any()),
+    ).thenAnswer((_) async => right('/dcim/Klik/img1.jpg'));
+
+    queue.enqueue(rawJpegPath: '/tmp/raw.jpg', style: null);
+
+    await pumpUntil(
+      () => queue.listenable.value.latest?.state == QueuedCaptureState.styling,
+    );
+
+    verify(() => topStatusController.setSticky('Developing…')).called(1);
+
+    styleCompleter.complete(right('/tmp/styled.jpg'));
+    await pumpUntil(
+      () =>
+          queue.listenable.value.latest?.state == QueuedCaptureState.completed,
+    );
+
+    verify(() => topStatusController.setSticky(null)).called(1);
+  });
+
+  test('plural in-flight sets sticky to "Developing N photos…"', () async {
+    final firstStyleCompleter = Completer<Either<Failure, String>>();
+    when(
+      () => applyStyle(
+        jpegPath: any(named: 'jpegPath'),
+        style: any(named: 'style'),
+      ),
+    ).thenAnswer((inv) {
+      final path = inv.namedArguments[#jpegPath] as String;
+      if (path == '/tmp/r1.jpg') return firstStyleCompleter.future;
+      return Future.value(right('/tmp/styled.jpg'));
+    });
+    when(
+      () => savePhoto(any()),
+    ).thenAnswer((_) async => right('/dcim/Klik/img.jpg'));
+
+    queue.enqueue(rawJpegPath: '/tmp/r1.jpg', style: null);
+    queue.enqueue(rawJpegPath: '/tmp/r2.jpg', style: null);
+    queue.enqueue(rawJpegPath: '/tmp/r3.jpg', style: null);
+
+    // After the third enqueue, three captures are in flight (1 styling + 2 pending).
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    verify(
+      () => topStatusController.setSticky('Developing 3 photos…'),
+    ).called(1);
+
+    firstStyleCompleter.complete(right('/tmp/styled-1.jpg'));
+    await pumpUntil(
+      () => queue.listenable.value.captures.every(
+        (c) => c.state == QueuedCaptureState.completed,
+      ),
+    );
+
+    verify(() => topStatusController.setSticky(null)).called(1);
+  });
+
+  test('style failure on lone capture clears sticky', () async {
+    when(
+      () => applyStyle(
+        jpegPath: any(named: 'jpegPath'),
+        style: any(named: 'style'),
+      ),
+    ).thenAnswer((_) async => left(CameraFailure(message: 'shader bork')));
+
+    queue.enqueue(rawJpegPath: '/tmp/raw.jpg', style: null);
+
+    await pumpUntil(
+      () => queue.listenable.value.latest?.state == QueuedCaptureState.failed,
+    );
+
+    // Transient error toast still fires (existing behavior).
+    verify(() => topStatusController.show("Couldn't apply style")).called(1);
+    // Sticky must end at null because the failed capture is no longer in flight.
+    verify(() => topStatusController.setSticky(null)).called(1);
+  });
 }

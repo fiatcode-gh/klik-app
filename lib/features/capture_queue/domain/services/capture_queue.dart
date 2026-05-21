@@ -22,6 +22,9 @@ class CaptureQueue {
 
   bool _draining = false;
   int _nextIdCounter = 0;
+  // Sentinel that differs from any String? value so the first call always fires.
+  static const Object _notSet = Object();
+  Object? _lastStickyMessage = _notSet;
 
   CaptureQueue({
     required ApplyStyleToJpeg applyStyleToJpeg,
@@ -60,6 +63,7 @@ class CaptureQueue {
     _state.value = CaptureQueueState(
       captures: [..._state.value.captures, capture],
     );
+    _updateDevelopingStatus();
     unawaited(_drainLoop());
     return id;
   }
@@ -143,6 +147,28 @@ class CaptureQueue {
       );
     }).toList();
     _state.value = CaptureQueueState(captures: updated);
+    _updateDevelopingStatus();
+  }
+
+  void _updateDevelopingStatus() {
+    final inFlight = _state.value.captures
+        .where(
+          (c) =>
+              c.state == QueuedCaptureState.pending ||
+              c.state == QueuedCaptureState.styling,
+        )
+        .length;
+    final String? message;
+    if (inFlight == 0) {
+      message = null;
+    } else if (inFlight == 1) {
+      message = 'Developing…';
+    } else {
+      message = 'Developing $inFlight photos…';
+    }
+    if (_lastStickyMessage == message) return;
+    _lastStickyMessage = message;
+    _topStatusController.setSticky(message);
   }
 
   void dispose() {
