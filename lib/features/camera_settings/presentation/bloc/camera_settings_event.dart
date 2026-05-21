@@ -22,7 +22,7 @@ class SelectFormatEvent extends CameraSettingsEvent {
 }
 
 class SelectStyleEvent extends CameraSettingsEvent {
-  final CameraStyle style;
+  final CameraStyle? style;
   const SelectStyleEvent(this.style);
 
   @override

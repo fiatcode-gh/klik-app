@@ -89,7 +89,11 @@ class CameraSettingsBloc
       ),
       (_) {},
     );
-    emit(state.copyWith(style: event.style));
+    emit(
+      event.style == null
+          ? state.copyWith(clearStyle: true)
+          : state.copyWith(style: event.style),
+    );
   }
 
   void _onToggleMenu(ToggleMenuEvent event, Emitter<CameraSettingsState> emit) {
