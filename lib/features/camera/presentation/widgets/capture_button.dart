@@ -52,8 +52,8 @@ class _CaptureButtonState extends State<CaptureButton>
           );
         },
         child: Container(
-          width: 80,
-          height: 80,
+          width: 112,
+          height: 72,
           decoration: CinematicDecorations.captureButtonGradient(),
         ),
       ),

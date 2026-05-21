@@ -91,7 +91,7 @@ class CinematicDecorations {
     );
   }
 
-  /// Metallic capture button effect
+  /// Metallic capture button effect — rounded rectangle matching viewfinder radius.
   static BoxDecoration captureButtonGradient() {
     return BoxDecoration(
       gradient: RadialGradient(
@@ -104,7 +104,7 @@ class CinematicDecorations {
         ],
         stops: const [0.0, 0.5, 1.0],
       ),
-      shape: BoxShape.circle,
+      borderRadius: BorderRadius.circular(16),
       boxShadow: [
         BoxShadow(
           color: AppColors.primary.withValues(alpha: 0.4),
