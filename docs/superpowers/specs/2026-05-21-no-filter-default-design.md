@@ -1,4 +1,13 @@
-# "Original" (no filter) as a first-class, default-selected style chip
+# "Original" (no filter) as a first-class, default-selected style chip + reshape shutter button
+
+This spec bundles two small, adjacent UI changes in the camera screen:
+
+1. Add an "Original" chip to the style scroller and make it the visible default (primary change).
+2. Reshape the shutter button from an 80×80 circle into a wider rounded rectangle whose corner radius matches the viewfinder (secondary change).
+
+---
+
+## Part 1 — "Original" chip
 
 ## Problem
 
@@ -96,8 +105,47 @@ ApplyStyleToJpeg       ── unchanged (already short-circuits on null)
 - **Callback nullability ripple.** Three call sites widen to `ValueChanged<CameraStyle?>`. Small, mechanical.
 - **Why not add `CameraStyle.none` to the enum?** That moves the "no LUT" branch from a clean nullability boundary into a `style.lutAssetPath` sentinel string (or a getter that returns null), and every consumer that reads `lutAssetPath` must still null-check. The current `CameraStyle?` shape is honest — `null` means "absent", and the LUT-loading code already treats it that way. Adding a sentinel would be a rename, not a simplification.
 
+---
+
+## Part 2 — Shutter button reshape
+
+### Goal
+
+Make the shutter button a wider rounded rectangle (instead of a perfect circle) whose corner radius matches the viewfinder's, tying the two primary surfaces visually.
+
+### Current
+
+- `CaptureButton` (`lib/features/camera/presentation/widgets/capture_button.dart:54-58`): `Container(width: 80, height: 80, decoration: CinematicDecorations.captureButtonGradient())`.
+- `CinematicDecorations.captureButtonGradient()` (`lib/core/theme/cinematic_decorations.dart:95-121`): `BoxShape.circle` with a radial amber gradient and two box shadows.
+- Viewfinder corner radius: `CameraPreviewWidget.borderRadius` defaults to `16.0`.
+
+### Change
+
+- `CaptureButton`: `width: 112, height: 72` (was 80×80) — a bit wider, slightly shorter, still comfortably tappable (≥48dp on both axes).
+- `CinematicDecorations.captureButtonGradient()`: drop `shape: BoxShape.circle`, add `borderRadius: BorderRadius.circular(16)`. Radial gradient and shadows stay as-is.
+- Pulse + capturing-scale animations (`Transform.scale`) stay — they apply to whatever shape we give them.
+
+The decoration helper has one consumer (`CaptureButton`), so editing it in place keeps the change tight. If a circular variant is ever needed again, we can introduce a parameter then — not now (YAGNI).
+
+### Testing
+
+- **Widget test:** existing `capture_button` tests (if any) continue to pass; if there are none, this change is small enough that the manual smoke covers it.
+- **Manual smoke:**
+  - Shutter renders as a rounded rectangle, 112 wide × 72 tall, corners visually matching the viewfinder.
+  - Idle pulse animation still runs.
+  - Tap shrinks the button (0.85×) during capture, then restores.
+  - Bottom row stays balanced — flash button, shutter, gallery thumbnail still distributed via `spaceEvenly` without crowding.
+
+### Risk / tradeoffs
+
+- The `captureButtonGradient()` name no longer hints at a circle; that was already implicit (the method just returned a decoration), so the name still reads fine.
+- 112 wide is the proposed dimension — if it feels too crowded against the flash/gallery buttons in practice, we tune it during the manual smoke step, not as a spec revision.
+
+---
+
 ## Out of scope
 
 - Persisted-queue-on-app-kill recovery (separate open TODO in journal `2026_05_21`).
 - Any change to which film emulations are offered.
 - Reordering, grouping, or renaming the existing LUT chips.
+- Visual changes to the flash button or gallery thumbnail button — only the shutter is reshaped.
