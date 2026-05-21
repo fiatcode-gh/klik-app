@@ -206,6 +206,12 @@ class _CameraPageState extends State<CameraPage>
                 ),
               ),
             ),
+            SizedBox(
+              height: 32,
+              child: Center(
+                child: TopStatusText(controller: sl<TopStatusController>()),
+              ),
+            ),
             // Controls at bottom
             Container(
               decoration: BoxDecoration(
@@ -292,15 +298,6 @@ class _CameraPageState extends State<CameraPage>
               ),
             );
           },
-        ),
-        // Top status text — disappearing message anchored at top, just below the settings button row
-        Positioned(
-          top: MediaQuery.of(context).padding.top + 64,
-          left: 0,
-          right: 0,
-          child: Center(
-            child: TopStatusText(controller: sl<TopStatusController>()),
-          ),
         ),
       ],
     );
