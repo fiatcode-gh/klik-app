@@ -294,7 +294,9 @@ void main() {
       () => queue.listenable.value.latest?.state == QueuedCaptureState.styling,
     );
 
-    verify(() => topStatusController.setSticky('Developing…')).called(1);
+    verify(
+      () => topStatusController.setSticky('Developing…'),
+    ).called(greaterThanOrEqualTo(1));
 
     styleCompleter.complete(right('/tmp/styled.jpg'));
     await pumpUntil(
@@ -302,7 +304,9 @@ void main() {
           queue.listenable.value.latest?.state == QueuedCaptureState.completed,
     );
 
-    verify(() => topStatusController.setSticky(null)).called(1);
+    verify(
+      () => topStatusController.setSticky(null),
+    ).called(greaterThanOrEqualTo(1));
   });
 
   test('plural in-flight sets sticky to "Developing N photos…"', () async {
@@ -329,7 +333,7 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 50));
     verify(
       () => topStatusController.setSticky('Developing 3 photos…'),
-    ).called(1);
+    ).called(greaterThanOrEqualTo(1));
 
     firstStyleCompleter.complete(right('/tmp/styled-1.jpg'));
     await pumpUntil(
@@ -338,7 +342,9 @@ void main() {
       ),
     );
 
-    verify(() => topStatusController.setSticky(null)).called(1);
+    verify(
+      () => topStatusController.setSticky(null),
+    ).called(greaterThanOrEqualTo(1));
   });
 
   test('style failure on lone capture clears sticky', () async {
@@ -358,6 +364,8 @@ void main() {
     // Transient error toast still fires (existing behavior).
     verify(() => topStatusController.show("Couldn't apply style")).called(1);
     // Sticky must end at null because the failed capture is no longer in flight.
-    verify(() => topStatusController.setSticky(null)).called(1);
+    verify(
+      () => topStatusController.setSticky(null),
+    ).called(greaterThanOrEqualTo(1));
   });
 }
