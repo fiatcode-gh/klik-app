@@ -91,32 +91,11 @@ class CinematicDecorations {
     );
   }
 
-  /// Metallic capture button effect — rounded rectangle matching viewfinder radius.
+  /// Flat capture button — solid primary fill, viewfinder-matching radius.
   static BoxDecoration captureButtonGradient() {
     return BoxDecoration(
-      gradient: RadialGradient(
-        center: const Alignment(-0.3, -0.3),
-        radius: 0.8,
-        colors: [
-          AppColors.primaryLight,
-          AppColors.primary,
-          AppColors.primaryDark,
-        ],
-        stops: const [0.0, 0.5, 1.0],
-      ),
+      color: AppColors.primary,
       borderRadius: BorderRadius.circular(16),
-      boxShadow: [
-        BoxShadow(
-          color: AppColors.primary.withValues(alpha: 0.4),
-          blurRadius: 15,
-          spreadRadius: 2,
-        ),
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.3),
-          blurRadius: 8,
-          offset: const Offset(0, 4),
-        ),
-      ],
     );
   }
 
