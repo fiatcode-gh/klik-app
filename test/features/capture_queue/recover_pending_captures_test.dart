@@ -17,9 +17,12 @@ void main() {
 
   setUp(() {
     final sl = GetIt.instance;
-    if (sl.isRegistered<PendingCapturesStore>())
+    if (sl.isRegistered<PendingCapturesStore>()) {
       sl.unregister<PendingCapturesStore>();
-    if (sl.isRegistered<CaptureQueue>()) sl.unregister<CaptureQueue>();
+    }
+    if (sl.isRegistered<CaptureQueue>()) {
+      sl.unregister<CaptureQueue>();
+    }
     store = _MockPendingCapturesStore();
     queue = _MockCaptureQueue();
     sl.registerSingleton<PendingCapturesStore>(store);
