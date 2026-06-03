@@ -7,10 +7,7 @@ class SavePhoto {
 
   SavePhoto(this.repository);
 
-  Future<Either<Failure, String>> call(
-    String sourcePath, {
-    String? filename,
-  }) {
+  Future<Either<Failure, String>> call(String sourcePath, {String? filename}) {
     return repository.savePhoto(sourcePath, filename: filename);
   }
 }
