@@ -11,5 +11,8 @@ abstract class GalleryRepository {
 
   Future<Either<Failure, void>> refreshPhotos();
 
-  Future<Either<Failure, String>> savePhoto(String sourcePath);
+  Future<Either<Failure, String>> savePhoto(
+    String sourcePath, {
+    String? filename,
+  });
 }

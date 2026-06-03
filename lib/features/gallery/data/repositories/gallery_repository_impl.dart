@@ -30,7 +30,10 @@ class GalleryRepositoryImpl implements GalleryRepository {
   }
 
   @override
-  Future<Either<Failure, String>> savePhoto(String sourcePath) async {
-    return localDataSource.savePhoto(sourcePath);
+  Future<Either<Failure, String>> savePhoto(
+    String sourcePath, {
+    String? filename,
+  }) {
+    return localDataSource.savePhoto(sourcePath, filename: filename);
   }
 }

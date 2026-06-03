@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:fpdart/fpdart.dart';
 import 'package:photo_manager/photo_manager.dart';
 import 'package:exif/exif.dart';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:klik/core/constants/app_constants.dart';
 import 'package:klik/core/errors/failures.dart';
 import 'package:klik/features/gallery/domain/entities/photo.dart';
@@ -100,18 +101,17 @@ class GalleryLocalDataSource {
     }
   }
 
-  Future<Either<Failure, String>> savePhoto(String sourcePath) async {
+  Future<Either<Failure, String>> savePhoto(
+    String sourcePath, {
+    String? filename,
+  }) async {
     try {
       final PermissionState ps = await PhotoManager.requestPermissionExtend();
       if (!ps.hasAccess) {
         return left(PermissionFailure(message: 'Storage permission denied'));
       }
 
-      final timestamp = DateTime.now()
-          .toIso8601String()
-          .replaceAll(':', '-')
-          .replaceAll('.', '-');
-      final fileName = '${AppConstants.photoFilePrefix}_$timestamp.jpg';
+      final fileName = resolveFileName(filename: filename);
 
       final AssetEntity? entity = await PhotoManager.editor.saveImageWithPath(
         sourcePath,
@@ -128,6 +128,16 @@ class GalleryLocalDataSource {
     } catch (e) {
       return left(StorageFailure(message: e.toString()));
     }
+  }
+
+  @visibleForTesting
+  static String resolveFileName({String? filename, DateTime? now}) {
+    if (filename != null) return filename;
+    final ts = (now ?? DateTime.now())
+        .toIso8601String()
+        .replaceAll(':', '-')
+        .replaceAll('.', '-');
+    return '${AppConstants.photoFilePrefix}_$ts.jpg';
   }
 
   Future<Either<Failure, void>> refreshPhotos() async {
