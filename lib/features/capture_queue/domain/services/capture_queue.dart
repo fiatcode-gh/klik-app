@@ -5,9 +5,12 @@ import 'package:flutter/foundation.dart';
 import 'package:klik/core/widgets/top_status_text.dart';
 import 'package:klik/features/camera/domain/usecases/apply_style_to_jpeg.dart';
 import 'package:klik/features/camera_settings/domain/entities/camera_style.dart';
+import 'package:klik/features/capture_queue/data/stores/pending_captures_store.dart';
 import 'package:klik/features/capture_queue/domain/entities/capture_queue_state.dart';
+import 'package:klik/features/capture_queue/domain/entities/pending_capture_entry.dart';
 import 'package:klik/features/capture_queue/domain/entities/queued_capture.dart';
 import 'package:klik/features/gallery/domain/usecases/save_photo.dart';
+import 'package:path/path.dart' as p;
 
 class CaptureQueue {
   static const int _softCap = 50;
@@ -15,6 +18,7 @@ class CaptureQueue {
   final ApplyStyleToJpeg _applyStyleToJpeg;
   final SavePhoto _savePhoto;
   final TopStatusController _topStatusController;
+  final PendingCapturesStore _pendingCapturesStore;
 
   final ValueNotifier<CaptureQueueState> _state = ValueNotifier(
     const CaptureQueueState.empty(),
@@ -27,9 +31,11 @@ class CaptureQueue {
     required ApplyStyleToJpeg applyStyleToJpeg,
     required SavePhoto savePhoto,
     required TopStatusController topStatusController,
+    required PendingCapturesStore pendingCapturesStore,
   }) : _applyStyleToJpeg = applyStyleToJpeg,
        _savePhoto = savePhoto,
-       _topStatusController = topStatusController;
+       _topStatusController = topStatusController,
+       _pendingCapturesStore = pendingCapturesStore;
 
   ValueListenable<CaptureQueueState> get listenable => _state;
 
@@ -61,6 +67,7 @@ class CaptureQueue {
       captures: [..._state.value.captures, capture],
     );
     _updateDevelopingStatus();
+    _persistInFlight();
     unawaited(_drainLoop());
     return id;
   }
@@ -102,10 +109,15 @@ class CaptureQueue {
       );
       _topStatusController.show("Couldn't apply style");
       _transition(capture.id, state: QueuedCaptureState.failed);
+      _persistInFlight();
       return;
     }
 
-    final saveResult = await _savePhoto(styledPath);
+    final stem = p
+        .basename(capture.rawJpegPath)
+        .replaceAll(RegExp(r'\.[^.]+$'), '');
+    final filename = 'Klik_$stem';
+    final saveResult = await _savePhoto(styledPath, filename: filename);
     final filePath = saveResult.fold((_) => null, (p) => p);
     if (filePath == null) {
       developer.log(
@@ -118,6 +130,7 @@ class CaptureQueue {
         state: QueuedCaptureState.failed,
         styledJpegPath: styledPath,
       );
+      _persistInFlight();
       return;
     }
 
@@ -127,6 +140,7 @@ class CaptureQueue {
       styledJpegPath: styledPath,
       savedFilePath: filePath,
     );
+    _persistInFlight();
   }
 
   void _transition(
@@ -162,6 +176,27 @@ class CaptureQueue {
     } else {
       _topStatusController.setSticky('Developing $inFlight photos…');
     }
+  }
+
+  void _persistInFlight() {
+    unawaited(_pendingCapturesStore.write(_serializeInFlight()));
+  }
+
+  List<PendingCaptureEntry> _serializeInFlight() {
+    return _state.value.captures
+        .where(
+          (c) =>
+              c.state == QueuedCaptureState.pending ||
+              c.state == QueuedCaptureState.styling,
+        )
+        .map(
+          (c) => PendingCaptureEntry(
+            id: c.id,
+            rawJpegPath: c.rawJpegPath,
+            style: c.style,
+          ),
+        )
+        .toList();
   }
 
   void dispose() {

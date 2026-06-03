@@ -6,6 +6,8 @@ import 'package:klik/core/errors/failures.dart';
 import 'package:klik/core/widgets/top_status_text.dart';
 import 'package:klik/features/camera/domain/usecases/apply_style_to_jpeg.dart';
 import 'package:klik/features/camera_settings/domain/entities/camera_style.dart';
+import 'package:klik/features/capture_queue/data/stores/pending_captures_store.dart';
+import 'package:klik/features/capture_queue/domain/entities/pending_capture_entry.dart';
 import 'package:klik/features/capture_queue/domain/entities/queued_capture.dart';
 import 'package:klik/features/capture_queue/domain/services/capture_queue.dart';
 import 'package:klik/features/gallery/domain/usecases/save_photo.dart';
@@ -17,20 +19,37 @@ class _MockSavePhoto extends Mock implements SavePhoto {}
 
 class _MockTopStatusController extends Mock implements TopStatusController {}
 
+class _MockPendingCapturesStore extends Mock implements PendingCapturesStore {}
+
 void main() {
   late _MockApplyStyleToJpeg applyStyle;
   late _MockSavePhoto savePhoto;
   late _MockTopStatusController topStatusController;
+  late _MockPendingCapturesStore pendingCapturesStore;
+  late List<List<PendingCaptureEntry>> writeCalls;
   late CaptureQueue queue;
 
   setUp(() {
     applyStyle = _MockApplyStyleToJpeg();
     savePhoto = _MockSavePhoto();
     topStatusController = _MockTopStatusController();
+    pendingCapturesStore = _MockPendingCapturesStore();
+    writeCalls = <List<PendingCaptureEntry>>[];
+    when(() => pendingCapturesStore.write(any())).thenAnswer((inv) async {
+      final args = inv.positionalArguments;
+      if (args.isNotEmpty && args.first is List<PendingCaptureEntry>) {
+        writeCalls.add(
+          List<PendingCaptureEntry>.from(
+            args.first as List<PendingCaptureEntry>,
+          ),
+        );
+      }
+    });
     queue = CaptureQueue(
       applyStyleToJpeg: applyStyle,
       savePhoto: savePhoto,
       topStatusController: topStatusController,
+      pendingCapturesStore: pendingCapturesStore,
     );
   });
 
@@ -55,7 +74,7 @@ void main() {
       ),
     ).thenAnswer((_) async => right('/tmp/styled.jpg'));
     when(
-      () => savePhoto(any()),
+      () => savePhoto(any(), filename: any(named: 'filename')),
     ).thenAnswer((_) async => right('/dcim/Klik/img1.jpg'));
 
     final id = queue.enqueue(
@@ -83,7 +102,7 @@ void main() {
         ),
       ).thenAnswer((_) async => right('/tmp/styled.jpg'));
       when(
-        () => savePhoto(any()),
+        () => savePhoto(any(), filename: any(named: 'filename')),
       ).thenAnswer((_) async => right('/dcim/Klik/img1.jpg'));
 
       queue.enqueue(rawJpegPath: '/tmp/raw.jpg', style: CameraStyle.s1_01);
@@ -117,7 +136,7 @@ void main() {
         return Future.value(right('/tmp/styled-2.jpg'));
       });
       when(
-        () => savePhoto(any()),
+        () => savePhoto(any(), filename: any(named: 'filename')),
       ).thenAnswer((_) async => right('/dcim/Klik/img1.jpg'));
 
       queue.enqueue(rawJpegPath: '/tmp/raw1.jpg', style: CameraStyle.s1_01);
@@ -158,7 +177,7 @@ void main() {
     expect(entry.state, QueuedCaptureState.failed);
     expect(entry.styledJpegPath, isNull);
     expect(entry.savedFilePath, isNull);
-    verifyNever(() => savePhoto(any()));
+    verifyNever(() => savePhoto(any(), filename: any(named: 'filename')));
     verify(() => topStatusController.show("Couldn't apply style")).called(1);
   });
 
@@ -172,7 +191,7 @@ void main() {
         ),
       ).thenAnswer((_) async => right('/tmp/styled.jpg'));
       when(
-        () => savePhoto(any()),
+        () => savePhoto(any(), filename: any(named: 'filename')),
       ).thenAnswer((_) async => left(StorageFailure(message: 'no perms')));
 
       queue.enqueue(rawJpegPath: '/tmp/raw.jpg', style: CameraStyle.s1_01);
@@ -199,7 +218,7 @@ void main() {
         ),
       ).thenAnswer((_) async => right('/tmp/raw.jpg'));
       when(
-        () => savePhoto(any()),
+        () => savePhoto(any(), filename: any(named: 'filename')),
       ).thenAnswer((_) async => right('/dcim/Klik/img1.jpg'));
 
       queue.enqueue(rawJpegPath: '/tmp/raw.jpg', style: null);
@@ -224,7 +243,9 @@ void main() {
         style: any(named: 'style'),
       ),
     ).thenAnswer((_) => Completer<Either<Failure, String>>().future);
-    when(() => savePhoto(any())).thenAnswer((_) async => right('asset'));
+    when(
+      () => savePhoto(any(), filename: any(named: 'filename')),
+    ).thenAnswer((_) async => right('asset'));
 
     for (var i = 0; i < 50; i++) {
       expect(
@@ -255,7 +276,7 @@ void main() {
         return right('/tmp/styled-2.jpg');
       });
       when(
-        () => savePhoto(any()),
+        () => savePhoto(any(), filename: any(named: 'filename')),
       ).thenAnswer((_) async => right('/dcim/Klik/img2.jpg'));
 
       queue.enqueue(rawJpegPath: '/tmp/r1.jpg', style: null);
@@ -285,7 +306,7 @@ void main() {
       ),
     ).thenAnswer((_) => styleCompleter.future);
     when(
-      () => savePhoto(any()),
+      () => savePhoto(any(), filename: any(named: 'filename')),
     ).thenAnswer((_) async => right('/dcim/Klik/img1.jpg'));
 
     queue.enqueue(rawJpegPath: '/tmp/raw.jpg', style: null);
@@ -322,7 +343,7 @@ void main() {
       return Future.value(right('/tmp/styled.jpg'));
     });
     when(
-      () => savePhoto(any()),
+      () => savePhoto(any(), filename: any(named: 'filename')),
     ).thenAnswer((_) async => right('/dcim/Klik/img.jpg'));
 
     queue.enqueue(rawJpegPath: '/tmp/r1.jpg', style: null);
@@ -367,5 +388,143 @@ void main() {
     verify(
       () => topStatusController.setSticky(null),
     ).called(greaterThanOrEqualTo(1));
+  });
+
+  group('persistent manifest', () {
+    test('enqueue writes the new in-flight capture to the store', () async {
+      when(
+        () => applyStyle(
+          jpegPath: any(named: 'jpegPath'),
+          style: any(named: 'style'),
+        ),
+      ).thenAnswer((_) async => right('/tmp/styled.jpg'));
+      when(
+        () => savePhoto(any(), filename: any(named: 'filename')),
+      ).thenAnswer((_) async => right('/dcim/Klik/img1.jpg'));
+
+      queue.enqueue(rawJpegPath: '/tmp/CAP123.jpg', style: CameraStyle.s1_01);
+      await pumpUntil(() => writeCalls.isNotEmpty);
+      expect(writeCalls, hasLength(1));
+      expect(writeCalls.first, hasLength(1));
+      expect(writeCalls.first.single.id, startsWith('cap-'));
+      expect(writeCalls.first.single.rawJpegPath, '/tmp/CAP123.jpg');
+      expect(writeCalls.first.single.style, CameraStyle.s1_01);
+    });
+
+    test('pending → styling transition does NOT trigger a write', () async {
+      final styleGate = Completer<Either<Failure, String>>();
+      when(
+        () => applyStyle(
+          jpegPath: any(named: 'jpegPath'),
+          style: any(named: 'style'),
+        ),
+      ).thenAnswer((_) => styleGate.future);
+      when(
+        () => savePhoto(any(), filename: any(named: 'filename')),
+      ).thenAnswer((_) async => right('/dcim/Klik/img.jpg'));
+
+      queue.enqueue(rawJpegPath: '/tmp/CAP123.jpg', style: CameraStyle.s1_01);
+      await pumpUntil(() => writeCalls.isNotEmpty);
+      final writesAfterEnqueue = writeCalls.length;
+      expect(writesAfterEnqueue, 1);
+
+      styleGate.complete(right('/tmp/styled.jpg'));
+      await pumpUntil(
+        () =>
+            queue.listenable.value.captures.first.state ==
+            QueuedCaptureState.completed,
+      );
+
+      expect(writeCalls.length - writesAfterEnqueue, 1);
+    });
+
+    test('terminal completed write has zero in-flight entries', () async {
+      when(
+        () => applyStyle(
+          jpegPath: any(named: 'jpegPath'),
+          style: any(named: 'style'),
+        ),
+      ).thenAnswer((_) async => right('/tmp/styled.jpg'));
+      when(
+        () => savePhoto(any(), filename: any(named: 'filename')),
+      ).thenAnswer((_) async => right('/dcim/Klik/img1.jpg'));
+
+      queue.enqueue(rawJpegPath: '/tmp/CAP123.jpg', style: CameraStyle.s1_01);
+      await pumpUntil(
+        () =>
+            queue.listenable.value.captures.first.state ==
+            QueuedCaptureState.completed,
+      );
+      expect(writeCalls, hasLength(2));
+      expect(writeCalls.last, isEmpty);
+    });
+
+    test(
+      'terminal failed (style error) write has zero in-flight entries',
+      () async {
+        when(
+          () => applyStyle(
+            jpegPath: any(named: 'jpegPath'),
+            style: any(named: 'style'),
+          ),
+        ).thenAnswer((_) async => left(StorageFailure(message: 'boom')));
+
+        queue.enqueue(rawJpegPath: '/tmp/CAP123.jpg', style: CameraStyle.s1_01);
+        await pumpUntil(
+          () =>
+              queue.listenable.value.captures.first.state ==
+              QueuedCaptureState.failed,
+        );
+
+        expect(writeCalls, hasLength(2));
+        expect(writeCalls.last, isEmpty);
+      },
+    );
+
+    test('save call uses deterministic filename from rawJpegPath', () async {
+      when(
+        () => applyStyle(
+          jpegPath: any(named: 'jpegPath'),
+          style: any(named: 'style'),
+        ),
+      ).thenAnswer((_) async => right('/tmp/styled.jpg'));
+      when(
+        () => savePhoto(any(), filename: any(named: 'filename')),
+      ).thenAnswer((_) async => right('/dcim/Klik/img1.jpg'));
+
+      queue.enqueue(
+        rawJpegPath: '/data/cache/CAP1735123456789.jpg',
+        style: CameraStyle.s1_01,
+      );
+      await pumpUntil(
+        () =>
+            queue.listenable.value.captures.first.state ==
+            QueuedCaptureState.completed,
+      );
+
+      verify(
+        () => savePhoto(any(), filename: 'Klik_CAP1735123456789'),
+      ).called(1);
+    });
+
+    test('store is not called for transient UI updates', () async {
+      when(
+        () => applyStyle(
+          jpegPath: any(named: 'jpegPath'),
+          style: any(named: 'style'),
+        ),
+      ).thenAnswer((_) async => right('/tmp/styled.jpg'));
+      when(
+        () => savePhoto(any(), filename: any(named: 'filename')),
+      ).thenAnswer((_) async => right('/dcim/Klik/img1.jpg'));
+
+      queue.enqueue(rawJpegPath: '/tmp/CAP1.jpg', style: CameraStyle.s1_01);
+      await pumpUntil(
+        () =>
+            queue.listenable.value.captures.first.state ==
+            QueuedCaptureState.completed,
+      );
+      expect(writeCalls, hasLength(2));
+    });
   });
 }

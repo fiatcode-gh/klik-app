@@ -23,6 +23,7 @@ import 'package:klik/features/gallery/domain/repositories/photo_repository.dart'
 import 'package:klik/features/gallery/domain/usecases/copy_photo_to_clipboard.dart';
 import 'package:klik/features/gallery/domain/usecases/save_photo.dart';
 import 'package:klik/features/gallery/domain/usecases/share_photo.dart';
+import 'package:klik/features/capture_queue/data/stores/pending_captures_store.dart';
 import 'package:klik/features/capture_queue/domain/services/capture_queue.dart';
 import 'package:klik/core/widgets/top_status_text.dart';
 
@@ -96,11 +97,13 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton(() => CopyPhotoToClipboard(sl<PhotoRepository>()));
 
   // === Capture Queue ===
+  sl.registerLazySingleton<PendingCapturesStore>(() => PendingCapturesStore());
   sl.registerLazySingleton<CaptureQueue>(
     () => CaptureQueue(
       applyStyleToJpeg: sl<ApplyStyleToJpeg>(),
       savePhoto: sl<SavePhoto>(),
       topStatusController: sl<TopStatusController>(),
+      pendingCapturesStore: sl<PendingCapturesStore>(),
     ),
   );
 
