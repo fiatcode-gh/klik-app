@@ -13,7 +13,10 @@ Future<void> recoverPendingCaptures() async {
     name: 'klik.recovery',
   );
   for (final entry in entries) {
-    final id = queue.enqueue(rawJpegPath: entry.rawJpegPath, style: entry.style);
+    final id = queue.enqueue(
+      rawJpegPath: entry.rawJpegPath,
+      style: entry.style,
+    );
     developer.log(
       'recoverPendingCaptures: enqueued $id for raw=${entry.rawJpegPath} style=${entry.style?.name ?? "null"}',
       name: 'klik.recovery',

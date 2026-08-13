@@ -6,10 +6,16 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:klik/core/constants/app_constants.dart';
 import 'package:klik/core/errors/failures.dart';
 import 'package:klik/features/gallery/domain/entities/photo.dart';
+import 'package:klik/features/gallery/data/datasources/photo_manager_facade.dart';
 import 'package:klik/features/gallery/domain/entities/photo_metadata.dart';
 import 'package:klik/features/gallery/domain/utils/photo_sort_utils.dart';
 
 class GalleryLocalDataSource {
+  final PhotoManagerFacade _photoManager;
+
+  GalleryLocalDataSource({PhotoManagerFacade? photoManager})
+    : _photoManager = photoManager ?? PhotoManagerFacade();
+
   Future<Either<Failure, List<Photo>>> getPhotos() async {
     try {
       final PermissionState ps = await PhotoManager.requestPermissionExtend();
@@ -106,25 +112,30 @@ class GalleryLocalDataSource {
     String? filename,
   }) async {
     try {
-      final PermissionState ps = await PhotoManager.requestPermissionExtend();
-      if (!ps.hasAccess) {
+      if (!await _photoManager.hasAccess()) {
         return left(PermissionFailure(message: 'Storage permission denied'));
       }
 
       final fileName = resolveFileName(filename: filename);
 
-      final AssetEntity? entity = await PhotoManager.editor.saveImageWithPath(
+      // Deterministic filenames come from recovery re-saves; MediaStore
+      // inserts never overwrite, so re-saving would duplicate the photo.
+      if (filename != null) {
+        final existingPath = await _photoManager.findSavedPhotoPath(fileName);
+        if (existingPath != null) return right(existingPath);
+      }
+
+      final savedPath = await _photoManager.saveImage(
         sourcePath,
         title: fileName,
         relativePath: 'DCIM/${AppConstants.albumName}',
       );
 
-      if (entity == null) {
+      if (savedPath == null || savedPath.isEmpty) {
         return left(StorageFailure(message: 'Failed to save photo'));
       }
 
-      final file = await entity.file;
-      return right(file?.path ?? '');
+      return right(savedPath);
     } catch (e) {
       return left(StorageFailure(message: e.toString()));
     }
